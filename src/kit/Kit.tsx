@@ -119,6 +119,7 @@ export default function Kit() {
             {label}
           </a>
         ))}
+        <a href="#/studio" className="tab">Website studio</a>
       </nav>
 
       <main className="kit-main">

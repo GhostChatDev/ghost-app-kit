@@ -13,7 +13,7 @@ export function Templates({ onOpen, onCopy }: { onOpen: (s: Style) => void; onCo
     <>
       <div className="kit-intro"><div>
         <h1>Start with a template</h1>
-        <p className="muted">{TEMPLATES.length} finished websites, apps and games. Open one and use it: everything works. Then start yours with one command, in any of the {STYLES.length} styles.</p>
+        <p className="muted">{TEMPLATES.length} finished websites, apps and games. Open one and use it: everything works. Then start yours with one command, or change a website without code in the <a href="#/studio">website studio</a>. Everything comes in any of the {STYLES.length} styles.</p>
       </div></div>
       <div className="chips" role="group" aria-label="Kind">{([["all", "All"], ...KINDS] as [Kind | "all", string][]).map(([k, name]) => <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{name} ({TEMPLATES.filter((t) => k === "all" || t.kind === k).length})</button>)}</div>
       {KINDS.filter(([k]) => kind === "all" || kind === k).map(([k, name]) => (

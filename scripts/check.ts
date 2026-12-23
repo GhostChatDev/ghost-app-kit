@@ -14,10 +14,11 @@ const args = process.argv.slice(2), only = args.includes("--only") ? args[args.i
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const { url, browser, close } = await open();
 
-type Place = { name: string; path: string; full?: boolean; style?: string };
+type Place = { name: string; path: string; full?: boolean; style?: string; press?: string };
 const places: Place[] = only ? [] : [{ name: "your project", path: "/" }, { name: "your project, with content", path: "/", full: true }];
 if (APP.showKit && !args.includes("--mine")) {
   if (!only) for (const t of ["templates", "styles", "motion", "ideas", "app"]) places.push({ name: `kit: ${t}`, path: `/#/kit/${t}` });
+  if (!only) places.push({ name: "studio", path: "/#/studio" }, { name: "studio, editing", path: "/#/studio", press: "Morning Tide" });
   for (const t of TEMPLATES) if (!only || only === t.id) {
     places.push({ name: t.id, path: `/#/t/${t.id}`, style: t.style }); // each one in its own style
     if (t.kind === "app") places.push({ name: `${t.id}, with content`, path: `/#/t/${t.id}`, full: true, style: t.style });
@@ -47,6 +48,7 @@ const jobs = places.flatMap((p) => [390, 820, 1280].flatMap((width) => (["light"
   await page.goto(url + p.path, { waitUntil: "load" });
   await ready(page);
   if (p.full) await fill(page);
+  if (p.press) { await page.getByRole("button", { name: p.press }).click(); await page.frameLocator("iframe").locator("h1").waitFor(); }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) wrong.push(`${at}: scrolls sideways by ${wide} px`);
   const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, select, input:not([type=hidden]), summary, a.btn, nav a, header a")].filter((el) => {

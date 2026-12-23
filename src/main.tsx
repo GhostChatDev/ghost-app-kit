@@ -12,12 +12,16 @@ import * as mine from "./app/index.tsx";
 // Three places: your project (/), the kit (/#/kit) and a ready template tried full size (/#/t/<id>).
 // The kit and the templates are separate bundles: your project never loads them. showKit: false turns them off.
 const Kit = lazy(() => import("./kit/Kit.tsx"));
+const Studio = lazy(() => import("./studio/Studio.tsx"));
+const StudioView = lazy(() => import("./studio/View.tsx"));
 const templates = import.meta.glob<TemplateModule>("./templates/*/index.tsx");
 // One loader per template, made once: React throws away what a waiting component made, so it can't be made in there.
 const views = Object.fromEntries(Object.entries(templates).map(([file, load]) => [file, lazy(load)])) as Record<string, ComponentType>;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const placeOf = () => {
   const h = APP.showKit ? location.hash : "";
+  if (h === "#/studio-view") return { kind: "view" as const };
+  if (h.startsWith("#/studio")) return { kind: "studio" as const };
   if (h.startsWith("#/kit")) return { kind: "kit" as const };
   const t = h.match(/^#\/t\/([a-z0-9-]+)(\/.*)?$/);
   if (t && templates[`./templates/${t[1]}/index.tsx`]) return { kind: "try" as const, id: t[1], path: tidy(t[2] ?? "/") };
@@ -29,8 +33,10 @@ function Try({ id, path }: { id: string; path: string }) {
   useEffect(() => { window.scrollTo(0, 0); }, [id, path]);
   return (
     <SiteContext.Provider value={{ path, preview: id }}>
-      <nav className="try-bar" aria-label="Kit"><a href="#/kit/templates">Back to the kit</a></nav>
-      <View key={id} />
+      <div className="try">
+        <View key={id} />
+        <nav className="try-bar" aria-label="Kit"><a href="#/kit/templates">Back to the kit</a></nav>
+      </div>
     </SiteContext.Provider>
   );
 }
@@ -49,7 +55,7 @@ function Root() {
         <Mine />
       </SiteContext.Provider>
     );
-  return <Suspense fallback={<div className="page-load" role="status"><span className="visually-hidden">Loading</span></div>}>{place.kind === "kit" ? <Kit /> : <Try id={place.id} path={place.path} />}</Suspense>;
+  return <Suspense fallback={<div className="page-load" role="status"><span className="visually-hidden">Loading</span></div>}>{place.kind === "kit" ? <Kit /> : place.kind === "studio" ? <Studio /> : place.kind === "view" ? <StudioView /> : <Try id={place.id} path={place.path} />}</Suspense>;
 }
 
 void loadFonts(shownStyle());
