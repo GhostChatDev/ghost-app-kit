@@ -94,7 +94,7 @@ npx cap open ios
 
 A new personal Play account must first [test with 12 people for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465), so start early. Stores refuse apps that are only a website: yours must be useful as an app.
 
-**Tested here:** making both projects, their icons and the reminder code's rules. **Not tested:** building in Android Studio or Xcode, a real phone, and the stores.
+**Tested here:** making both projects, and building the Android app into a file you can install. **Not tested:** running it on a phone, building the iPhone app, and the stores.
 
 ## 4. After
 - [ ] Open the real address on a phone and do the main thing
