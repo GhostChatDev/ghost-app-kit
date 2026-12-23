@@ -29,8 +29,8 @@ function Try({ id, path }: { id: string; path: string }) {
   useEffect(() => { window.scrollTo(0, 0); }, [id, path]);
   return (
     <SiteContext.Provider value={{ path, preview: id }}>
+      <nav className="try-bar" aria-label="Kit"><a href="#/kit/templates">Back to the kit</a></nav>
       <View key={id} />
-      <nav aria-label="Kit"><a className="btn btn-primary try-back" href="#/kit/templates">Back to the kit</a></nav>
     </SiteContext.Provider>
   );
 }

@@ -54,7 +54,7 @@ export default function Shop() {
           {n ? <><ul className="rows">{lines(basket, THINGS).map((l) => <li key={l.id} className="row"><div className="row-text"><strong>{l.name}</strong><small>{money(l.sum)}</small></div><Stepper label={l.name} min={0} max={9} value={l.n} onChange={(x) => keep(put(basket, l.id, x))} /></li>)}</ul><p className="sum">Total <strong>{money(total(basket, THINGS))}</strong></p><p className="muted">Your email app opens with the order written. We answer with how to pay.</p></> : <EmptyState title="Nothing in it yet" text="Things you add wait here, also when you close the page." />}
         </Sheet>
       ) : null}
-      {toast}
+      {open ? null : toast}
     </Site>
   );
 }
