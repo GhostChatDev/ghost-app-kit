@@ -4,6 +4,7 @@ import { createContext, useContext, type AnchorHTMLAttributes, type MouseEvent }
 // address (/about/) and inside the kit's preview (/#/t/cafe/about/).
 export type Page = { path: string; title: string; description: string };
 export type TemplateModule = { default: () => React.JSX.Element; pages?: Page[] };
+export const has = (pages: Page[] | undefined, path: string) => !pages || pages.some((p) => p.path === path); // apps and games have no pages
 export const SiteContext = createContext<{ path: string; preview?: string }>({ path: "/" });
 export const usePath = () => useContext(SiteContext).path;
 

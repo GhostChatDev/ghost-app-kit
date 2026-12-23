@@ -5,8 +5,9 @@ import { APP } from "./app.config.ts";
 import { Problem } from "./components/Problem.tsx";
 import { loadFonts } from "./lib/fonts.ts";
 import { keepOffline } from "./lib/offline.ts";
-import { SiteContext, tidy, type TemplateModule } from "./lib/site.tsx";
+import { SiteContext, has, tidy, type TemplateModule } from "./lib/site.tsx";
 import { shownStyle } from "./lib/theme.ts";
+import { Lost } from "./web/more.tsx";
 import * as mine from "./app/index.tsx";
 
 // Three places: your project (/), the kit (/#/kit) and a ready template tried full size (/#/t/<id>).
@@ -49,12 +50,14 @@ function Root() {
     return () => removeEventListener("hashchange", on);
   }, []);
   const Mine = mine.default;
-  if (place.kind === "mine")
+  if (place.kind === "mine") {
+    const path = tidy(location.pathname.slice(base.length));
     return (
-      <SiteContext.Provider value={{ path: tidy(location.pathname.slice(base.length)) }}>
-        <Mine />
+      <SiteContext.Provider value={{ path }}>
+        {has((mine as TemplateModule).pages, path) ? <Mine /> : <Lost name={APP.name} />}
       </SiteContext.Provider>
     );
+  }
   return <Suspense fallback={<div className="page-load" role="status"><span className="visually-hidden">Loading</span></div>}>{place.kind === "kit" ? <Kit /> : place.kind === "studio" ? <Studio /> : place.kind === "view" ? <StudioView /> : <Try id={place.id} path={place.path} />}</Suspense>;
 }
 
@@ -62,6 +65,7 @@ void loadFonts(shownStyle());
 const root = document.getElementById("root")!;
 const app = <StrictMode><Problem><Root /></Problem></StrictMode>;
 // A website is already written into the page by the build (scripts/after-build.ts); React then takes it over.
-if (root.firstElementChild && placeOf().kind === "mine") hydrateRoot(root, app);
+const known = has((mine as TemplateModule).pages, tidy(location.pathname.slice(base.length))); // some hosts send the first page for a wrong address
+if (root.firstElementChild && known && placeOf().kind === "mine") hydrateRoot(root, app);
 else createRoot(root).render(app);
 keepOffline();

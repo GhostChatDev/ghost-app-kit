@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Art, ARTS, Button, Field } from "../components/index.ts";
 import { drop, goodLink, item, KINDS, LAYOUTS, MOST, shift, TONES, type Art as Pic, type Design, type Item, type Section } from "../web/design.ts";
+import { videoOf } from "../web/outside.ts";
 
 // The form for one section, made from what KINDS says it has. `key` names the field, so typing in it is one Undo step.
 type Put = (c: Partial<Section>, key?: string) => void;
@@ -42,13 +43,13 @@ function PictureField({ label, value, onChange }: { label: string; value: Pic | 
 }
 
 function ButtonField({ n, words, to, design, self, onPut }: { n: string; words: string; to: string; design: Design; self: string; onPut: (words: string, to: string, key?: string) => void }) {
-  const places = design.sections.filter((s) => s.id !== self && s.kind !== "strip" && s.kind !== "hero");
-  const place = to.startsWith("#") && places.some((s) => `#${s.id}` === to);
+  const places = [...design.sections.filter((s) => s.id !== self && s.kind !== "strip" && s.kind !== "hero").map((s) => [`#${s.id}`, `This page: ${s.title || KINDS[s.kind].name}`] as const), ["/", "Page: Home"] as const, ...design.pages.map((p) => [`/${p.path}/`, `Page: ${p.name}`] as const)];
+  const place = places.some(([v]) => v === to);
   const [own, setOwn] = useState(!place && Boolean(to));
   return (
     <div className="st-pair">
       <Field label={`${n}: words`} maxLength={60} value={words} placeholder="No button" onChange={(e) => onPut(e.target.value, to, `${n}w`)} />
-      {words ? <Field as="select" label={`${n}: goes to`} value={place ? to : own ? "own" : ""} onChange={(e) => (setOwn(e.target.value === "own"), onPut(words, e.target.value === "own" ? "" : e.target.value))}><option value="">Choose</option>{places.map((s) => <option key={s.id} value={`#${s.id}`}>{s.title || KINDS[s.kind].name}</option>)}<option value="own">A web address, email or phone</option></Field> : null}
+      {words ? <Field as="select" label={`${n}: goes to`} value={place ? to : own ? "own" : ""} onChange={(e) => (setOwn(e.target.value === "own"), onPut(words, e.target.value === "own" ? "" : e.target.value))}><option value="">Choose</option>{places.map(([v, t]) => <option key={v} value={v}>{t}</option>)}<option value="own">A web address, email or phone</option></Field> : null}
       {words && own && !place ? <Field label={`${n}: address`} value={to} placeholder="example.com, you@example.com or 555 0142" onChange={(e) => onPut(words, e.target.value, `${n}t`)} error={to && !goodLink(to) ? "Write a web address, an email or a phone number." : undefined} /> : null}
     </div>
   );
@@ -80,12 +81,16 @@ function Items({ s, onPut }: { s: Section; onPut: Put }) {
 
 export function SectionFields({ s, design, onPut }: { s: Section; design: Design; onPut: Put }) {
   const k = KINDS[s.kind], has = (p: (typeof k.has)[number]) => k.has.includes(p);
-  const plainButton = s.kind === "contact" || s.kind === "goods";
+  const plainButton = s.kind === "contact" || s.kind === "goods" || s.kind === "newsletter";
   return (
     <div className="st-fields">
       {has("title") ? <Field as="textarea" rows={2} label="Heading" {...cut} value={s.title} onChange={(e) => onPut({ title: e.target.value.replace(/\n/g, " ") }, "title")} /> : null}
       {has("text") ? <Field as="textarea" rows={3} label="Text" {...cut} value={s.text} onChange={(e) => onPut({ text: e.target.value }, "text")} /> : null}
-      {has("button") && plainButton ? <Field label="Words on the button" maxLength={60} value={s.button} onChange={(e) => onPut({ button: e.target.value }, "button")} hint="It writes to the email in Details" /> : null}
+      {has("long") ? <Field as="textarea" rows={16} label="Text" maxLength={MOST.long} hint="## starts a heading, - a line in a list, an empty line a new paragraph" value={s.text} onChange={(e) => onPut({ text: e.target.value }, "text")} /> : null}
+      {has("place") ? <Field as="textarea" rows={3} label="Address" hint="Write it as on an envelope" {...cut} value={s.text} onChange={(e) => onPut({ text: e.target.value }, "text")} /> : null}
+      {has("video") ? <Field label="Address of the video" hint="From YouTube or Vimeo, or your own file: put it in public/videos and write videos/name.mp4" maxLength={500} value={s.to} onChange={(e) => onPut({ to: e.target.value }, "to")} error={s.to && !videoOf(s.to) ? "Copy the address from YouTube or Vimeo, or write videos/name.mp4." : undefined} /> : null}
+      {s.kind === "reviews" || s.kind === "logos" ? <p className="muted">Only real ones, used with their OK. It stays hidden while it's empty.</p> : null}
+      {has("button") && plainButton ? <Field label="Words on the button" maxLength={60} value={s.button} onChange={(e) => onPut({ button: e.target.value }, "button")} hint="It goes to the email in Details, or where your forms go (ONLINE.md)" /> : null}
       {has("button") && !plainButton ? <ButtonField key={`${s.id}1`} n={has("button2") ? "Main button" : "Button"} words={s.button} to={s.to} design={design} self={s.id} onPut={(button, to, key) => onPut({ button, to }, key)} /> : null}
       {has("button2") ? <ButtonField key={`${s.id}2`} n="Second button" words={s.button2} to={s.to2} design={design} self={s.id} onPut={(button2, to2, key) => onPut({ button2, to2 }, key)} /> : null}
       {has("layout") ? <Field as="select" label="Shape" value={s.layout} onChange={(e) => onPut({ layout: e.target.value })}>{LAYOUTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Field> : null}

@@ -48,9 +48,10 @@ Make a website without code. Run `npm run dev` and open `/#/studio`.
 ![The website studio](design/screens/studio.png)
 
 1. Start from one of six finished websites, or an empty page.
-2. Press a section in the picture to change its words, buttons and pictures. Add sections, move them, undo anything.
-3. Choose one of 12 styles and your own main colour. Look at it as a phone, a tablet or a desktop, light or dark.
-4. Press **Finish**. It tells you what is still missing, then **Make this my project** saves it in `src/app/`.
+2. Add pages: about, services, contact, privacy and more. The menu makes itself.
+3. Press a section in the picture to change its words, buttons and pictures. Add sections, move them, undo anything.
+4. Choose one of 12 styles and your own main colour. Look at it as a phone, a tablet or a desktop, light or dark.
+5. Press **Finish**. It tells you what is still missing, then **Make this my project** saves it in `src/app/`.
 
 You can also download it, and use the file in any copy of this kit:
 
@@ -58,7 +59,7 @@ You can also download it, and use the file in any copy of this kit:
 npm run new -- --from my-site.json
 ```
 
-The studio makes websites of one page. Apps, games, blogs and websites with many pages start with `npm run new -- --template`.
+There are 20 kinds of section, from a price list to reviews, a video and a photo slider. Apps, games, blogs and help pages start with `npm run new -- --template`.
 
 ## Accounts, data online and forms
 Connect a [Supabase](https://supabase.com) project and all 8 apps get sign in, forgot password and the same data on every device, and contact forms really send. Without it, everything keeps working on the device. The steps: [ONLINE.md](ONLINE.md). Try the screens at `/#/kit/online`.

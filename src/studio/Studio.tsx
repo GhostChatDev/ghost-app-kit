@@ -9,6 +9,7 @@ import { newId, useStored } from "../lib/stored.ts";
 import * as D from "../web/design.ts";
 import { fileName, keep, read, without } from "./drafts.ts";
 import { SectionFields } from "./Fields.tsx";
+import { Pages } from "./Pages.tsx";
 import { STARTS, startFrom } from "./starts.ts";
 import type { FromView, ToView } from "./View.tsx";
 import "./studio.css";
@@ -56,7 +57,7 @@ export default function Studio() {
           <li><button type="button" className="card st-blank" onClick={() => start(null)}><Plus size={32} aria-hidden="true" /><strong>An empty page</strong><span>One first screen, and the rest is yours</span></button></li>
         </ul></section>
         <section><h2>From a file</h2><p className="muted">Open a website you downloaded here before.</p><label className="btn btn-quiet st-file">Open a file<input type="file" accept="application/json,.json" onChange={(e) => (void load(e.target.files?.[0]), (e.target.value = ""))} /></label></section>
-        <p className="muted">A blog, help pages or a page for each piece of work? Those have many pages: start them with <code>npm run new</code>.</p>
+        <p className="muted">A blog, help pages, or a page for each piece of work that makes itself? Start those with <code>npm run new</code>.</p>
       </main>
       {toast}
     </div>
@@ -67,21 +68,24 @@ const SIZES = [["390", "Phone"], ["820", "Tablet"], ["1280", "Desktop"]] as cons
 
 function Editor({ first, saved, onChange, onClose, say }: { first: D.Design; saved: boolean; onChange: (d: D.Design) => void; onClose: () => void; say: (text: string, undo?: () => void) => void }) {
   const [p, setP] = useState(() => D.begin(first));
-  const [tab, setTab] = useState<"sections" | "look" | "details">("sections");
+  const [tab, setTab] = useState<"pages" | "sections" | "look" | "details">("sections");
   const [at, setAt] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [done, setDone] = useState(false);
   const [size, setSize] = useState<"390" | "820" | "1280">(innerWidth < 900 ? "390" : "1280");
   const [theme, setTheme] = useState(currentTheme);
   const [side, setSide] = useState<"edit" | "look">("edit");
-  const d = p.now, s = d.sections.find((x) => x.id === at) ?? null;
+  const [page, setPage] = useState("");
+  const d = D.view(p.now, page), on = D.pageOf(p.now, page), s = d.sections.find((x) => x.id === at) ?? null;
   const go = (next: D.Past) => { if (next !== p) (setP(next), onChange(next.now)); };
-  const put = (next: D.Design, key?: string) => go(D.put(p, next, key));
-  const left = useMemo(() => D.missing(d), [d]);
+  const all = (next: D.Design, key?: string) => go(D.put(p, next, key)); // the whole website
+  const put = (next: D.Design, key?: string) => all(D.within(p.now, page, () => next), key); // the page you see
+  const left = useMemo(() => D.missing(p.now), [p.now]);
+  const openPage = (path: string) => { setPage(path); setAt(null); };
   const [closeAdd, closeDone] = useState(() => [() => setAdding(false), () => setDone(false)] as const)[0];
   const head = useRef<HTMLHeadingElement>(null);
   const choose = (id: string | null) => { setAt(id); setTab("sections"); setSide("edit"); requestAnimationFrame(() => head.current?.focus()); };
-  const remove = (x: D.Section) => { const was = p; go(D.put(p, { ...d, sections: d.sections.filter((y) => y !== x) })); setAt(null); say(`${D.KINDS[x.kind].name} removed`, () => (setP(was), onChange(was.now))); };
+  const remove = (x: D.Section) => { const was = p; put({ ...d, sections: d.sections.filter((y) => y !== x) }); setAt(null); say(`${D.KINDS[x.kind].name} removed`, () => (setP(was), onChange(was.now))); };
   return (
     <div className="st" data-side={side}>
       <header className="st-bar">
@@ -103,10 +107,11 @@ function Editor({ first, saved, onChange, onClose, say }: { first: D.Design; sav
           </>
         ) : (
           <>
-            <Choice label="Part" options={[["sections", "Sections"], ["look", "Look"], ["details", "Details"]] as const} value={tab} onChange={setTab} />
-            <h2 ref={head} tabIndex={-1} className="visually-hidden">{tab === "sections" ? "Sections" : tab === "look" ? "Look" : "Details"}</h2>
-            {tab === "sections" ? (
+            <Choice label="Part" options={[["pages", "Pages"], ["sections", "Sections"], ["look", "Look"], ["details", "Details"]] as const} value={tab} onChange={setTab} />
+            <h2 ref={head} tabIndex={-1} className="visually-hidden">{tab === "pages" ? "Pages" : tab === "sections" ? "Sections" : tab === "look" ? "Look" : "Details"}</h2>
+            {tab === "pages" ? <Pages d={p.now} at={on ? page : ""} onAt={openPage} onPut={all} onEdit={() => setTab("sections")} onRemoved={(name) => { const was = p; return () => say(`${name} removed`, () => (setP(was), onChange(was.now))); }} /> : tab === "sections" ? (
               <>
+                {d.pages.length ? <Field as="select" label="Page" value={on ? page : ""} onChange={(e) => openPage(e.target.value)}><option value="">Home</option>{d.pages.map((x) => <option key={x.path} value={x.path}>{x.name}</option>)}</Field> : null}
                 <ol className="st-list">{d.sections.map((x, n) => { const name = x.title || x.items.map((i) => i.title).join(", ") || "Empty"; return (
                   <li key={x.id}><button type="button" className="row-text" onClick={() => choose(x.id)}><strong>{D.KINDS[x.kind].name}</strong><small>{name}</small></button>
                     <Button kind="ghost" icon aria-label={`Move ${D.KINDS[x.kind].name} up`} disabled={!n} onClick={() => put({ ...d, sections: D.shift(d.sections, n, -1) })}><ArrowUp size={18} aria-hidden="true" /></Button>
@@ -132,30 +137,31 @@ function Editor({ first, saved, onChange, onClose, say }: { first: D.Design; sav
       </section>
       <section className="st-look" aria-label="Your website">
         <div className="st-look-bar"><Choice label="Size" options={SIZES} value={size} onChange={setSize} /><Button kind="ghost" icon aria-label={theme === "dark" ? "Show it light" : "Show it dark"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}</Button></div>
-        <Preview design={d} theme={theme} at={at} width={Number(size)} onPick={choose} />
+        <Preview design={p.now} page={on ? page : ""} theme={theme} at={at} width={Number(size)} onPick={choose} onPage={openPage} />
       </section>
       </main>
       {adding ? <Sheet title="Add a section" onClose={closeAdd}><ul className="st-kinds">{(Object.entries(D.KINDS) as [D.Kind, (typeof D.KINDS)[D.Kind]][]).filter(([k]) => k !== "hero" || !d.sections.some((x) => x.kind === "hero")).map(([k, x]) => <li key={k}><button type="button" onClick={() => { const next = D.add(d, k); put(next); setAdding(false); choose(next.sections[next.sections.length - 1].id); }}><strong>{x.name}</strong><span>{x.hint}</span></button></li>)}</ul></Sheet> : null}
-      {done ? <Finish d={d} left={left} onClose={closeDone} onFix={(id) => (setDone(false), id ? choose(id) : (setAt(null), setTab("details"), setSide("edit")))} say={say} /> : null}
+      {done ? <Finish d={p.now} left={left} onClose={closeDone} onFix={(m) => (setDone(false), setPage(m.page ?? ""), m.id ? choose(m.id) : m.page ? (setAt(null), setTab("sections"), setSide("edit")) : (setAt(null), setTab("details"), setSide("edit")))} say={say} /> : null}
     </div>
   );
 }
 
 // The website in a frame of its real width, made smaller to fit.
-function Preview({ design, theme, at, width, onPick }: { design: D.Design; theme: "light" | "dark"; at: string | null; width: number; onPick: (id: string) => void }) {
+function Preview({ design, theme, at, page, width, onPick, onPage }: { design: D.Design; page: string; onPage: (path: string) => void; theme: "light" | "dark"; at: string | null; width: number; onPick: (id: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null), box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ w: 0, h: 0 });
-  const last = useRef<ToView>(null), pick = useRef(onPick);
-  useEffect(() => { pick.current = onPick; });
+  const last = useRef<ToView>(null), pick = useRef({ onPick, onPage });
+  useEffect(() => { pick.current = { onPick, onPage }; });
   useEffect(() => {
-    last.current = { studio: 1, design, theme, at };
+    last.current = { studio: 1, design, theme, at, page };
     frame.current?.contentWindow?.postMessage(last.current, location.origin);
-  }, [design, theme, at]);
+  }, [design, theme, at, page]);
   useEffect(() => {
     const on = (e: MessageEvent<FromView>) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow || e.data?.studio !== 1) return;
       if (e.data.ready) frame.current?.contentWindow?.postMessage(last.current, location.origin);
-      if (e.data.pick) pick.current(e.data.pick);
+      if (e.data.pick) pick.current.onPick(e.data.pick);
+      if (e.data.page !== undefined) pick.current.onPage(e.data.page);
     };
     const eye = new ResizeObserver(([x]) => setFit({ w: x.contentRect.width, h: x.contentRect.height }));
     eye.observe(box.current!);
@@ -166,7 +172,7 @@ function Preview({ design, theme, at, width, onPick }: { design: D.Design; theme
   return <div ref={box} className="st-frame"><iframe ref={frame} title="Preview. Press a section to change it." src={`${import.meta.env.BASE_URL}#/studio-view`} style={{ width, height: fit.h / k, transform: `scale(${k})`, marginLeft: Math.max(0, (fit.w - width * k) / 2) }} /></div>;
 }
 
-function Finish({ d, left, onClose, onFix, say }: { d: D.Design; left: ReturnType<typeof D.missing>; onClose: () => void; onFix: (id?: string) => void; say: (t: string) => void }) {
+function Finish({ d, left, onClose, onFix, say }: { d: D.Design; left: ReturnType<typeof D.missing>; onClose: () => void; onFix: (m: D.Missing) => void; say: (t: string) => void }) {
   const [state, setState] = useState<{ busy?: boolean; text?: string }>({});
   const file = fileName(d.name), can = import.meta.env.DEV;
   const download = () => {
@@ -191,7 +197,7 @@ function Finish({ d, left, onClose, onFix, say }: { d: D.Design; left: ReturnTyp
   return (
     <Sheet title={left.length ? "Almost there" : "Ready"} onClose={onClose}>
       <div className="st-finish">
-        {left.length ? <><p>You can save now and finish these later:</p><ul>{left.map((m, n) => <li key={n}><span>{m.text}</span> <Button onClick={() => onFix(m.id)} aria-label={`Fix: ${m.text}`}>Fix</Button></li>)}</ul></> : <p>Nothing is missing. Read it once more, out loud.</p>}
+        {left.length ? <><p>You can save now and finish these later:</p><ul>{left.map((m, n) => <li key={n}><span>{m.text}</span> <Button onClick={() => onFix(m)} aria-label={`Fix: ${m.text}`}>Fix</Button></li>)}</ul></> : <p>Nothing is missing. Read it once more, out loud.</p>}
         {can ? <Button kind="primary" disabled={state.busy} onClick={() => void save()}>{state.busy ? "Saving" : "Make this my project"}</Button> : null}
         {state.text ? <p role="status">{state.text}</p> : null}
         <Button kind={can ? "quiet" : "primary"} onClick={download}><Download size={18} aria-hidden="true" /> Download it</Button>

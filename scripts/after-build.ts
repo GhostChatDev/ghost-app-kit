@@ -33,6 +33,8 @@ if (process.argv[1]?.endsWith("after-build.ts")) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, pageHtml(shell, p, render(p.path), name, site));
   }
+  // Hosts show this file by themselves when an address doesn't exist.
+  if (pages.length) writeFileSync("dist/404.html", pageHtml(shell, { path: "/404/", title: `Page not found · ${name}`, description: "This page isn't here." }, render("/404/"), name).replace("<head>", '<head>\n    <meta name="robots" content="noindex" />'));
   writeFileSync("dist/robots.txt", `User-agent: *\nAllow: /\n${site && pages.length ? `Sitemap: ${site.replace(/\/$/, "")}/sitemap.xml\n` : ""}`);
   if (site && pages.length) writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${esc(new URL(p.path.slice(1), `${site.replace(/\/$/, "")}/`).href)}</loc></url>`).join("\n")}\n</urlset>\n`);
   console.log(pages.length ? `${pages.length} page${pages.length > 1 ? "s" : ""} written as HTML.${site ? "" : " Set SITE_URL to also get sitemap.xml and full link previews."}` : "App or game: nothing to write as HTML.");
