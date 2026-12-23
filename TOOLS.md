@@ -42,6 +42,8 @@ Movement (`src/motion`), the game kit with its sounds (`src/game`), website sect
 | `npm run preview` | Opens the finished files |
 | `npm run check` | Opens every page at 3 sizes, light and dark, and looks for problems |
 | `npm run shots` | Takes the template pictures again |
+| `npm run pay` | Gives your shop's products and prices to the payment server ([PAY.md](PAY.md)) |
+| `npm run phone` | Makes the Android and iPhone apps, or updates them ([SHIP.md](SHIP.md)) |
 | `npm run online` | Is your service connected, and can strangers read anything? |
 | `npm run doctor` | Tells you what is missing |
 

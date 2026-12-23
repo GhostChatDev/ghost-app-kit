@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { MessageCircle, Plus } from "lucide-react";
 import { AppShell, Button, EmptyState, Field, Row, Sheet, Thread, Trouble, useToast, Waiting, type Line } from "#src/components/index.ts";
+import { shareText } from "#src/lib/phone.ts";
 import { useStored } from "#src/lib/stored.ts";
+import { homeAddress } from "#src/lib/where.ts";
 import { getService, openAccount, useAccount } from "#src/online/account.ts";
 import { hasAccounts } from "#src/online/config.ts";
 import { sayWhy } from "#src/online/words.ts";
@@ -38,8 +40,8 @@ function Rooms() {
   useEffect(() => { setRooms(null); setAt(""); if (id) void load(); }, [id, load]);
   const room = rooms?.find((r) => r.id === at);
   const share = async (r: Room) => {
-    const text = invite(r, location.href.split("#")[0]);
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); say("Invite copied. Send it to someone you trust."); } } catch (e) { if ((e as Error).name !== "AbortError") say(`The code is ${r.code}`); }
+    const done = await shareText(invite(r, homeAddress()));
+    if (done !== "shared") say(done === "copied" ? "Invite copied. Send it to someone you trust." : `The code is ${r.code}`);
   };
   const leave = async (r: Room) => { try { await (await getService()).rooms.leave(r.id); setAt(""); await load(); say(`You left ${r.name}`); } catch (e) { say(sayWhy((e as Error).message)); } };
   return (

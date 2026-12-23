@@ -4,7 +4,7 @@ import { useStored } from "./stored.ts";
 
 // Reminders. In a phone app (npm run phone) the phone itself keeps them, so they come even when the app is closed.
 // On a website they only come while the page is open: no website can do more without a server, so the screen says so.
-export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean> };
+export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void> };
 const file = Object.values(import.meta.glob<{ connect: () => Native | null }>("../native/index.ts"))[0];
 const native: Promise<Native | null> = file ? file().then((m) => m.connect()).catch(() => null) : Promise.resolve(null);
 
@@ -19,6 +19,25 @@ export async function askToNotify(): Promise<Allowed> {
   if (n) return (await n.ask()) ? "yes" : "no";
   if (web() === "ask") await Notification.requestPermission().catch(() => undefined);
   return web();
+}
+
+// Hands words to another app. "copied" when this browser can only copy.
+export async function shareText(text: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    const n = await native;
+    if (n) await n.share(text);
+    else if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); return "copied"; }
+    return "shared";
+  } catch (e) { return /abort|cancel/i.test(`${(e as Error).name} ${(e as Error).message}`) ? "shared" : "failed"; }
+}
+// Gives the person a file: a download on the web; on a phone they choose where it goes.
+export async function saveFile(name: string, text: string) {
+  const n = await native;
+  if (n) return n.keep(name, text).catch(() => undefined); // closed without choosing
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 // The bell's list, and the reminders that still have to come. Give it the same reminders every time: each comes once.

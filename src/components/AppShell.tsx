@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Moon, Settings, Sun, UserRound, type LucideIcon } from "lucide-react";
 import { APP } from "../app.config.ts";
+import { saveFile } from "../lib/phone.ts";
 import { currentTheme, setTheme } from "../lib/theme.ts";
 import { changeScreen } from "../motion/index.tsx";
 import { openAccount } from "../online/account.ts";
@@ -20,13 +21,7 @@ export function AppShell<T extends string>({ name, screens, at, onGo, action, sa
   const [dark, setDark] = useState(currentTheme() === "dark");
   const close = useCloser(setSettings);
   const flip = () => (setTheme(dark ? "light" : "dark"), setDark(!dark));
-  const copy = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `${name.toLowerCase().replace(/\W+/g, "-")}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+  const copy = () => void saveFile(`${name.toLowerCase().replace(/\W+/g, "-")}.json`, JSON.stringify(data, null, 2));
   return (
     <div className="app shell">
       <header className="topbar">

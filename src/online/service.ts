@@ -1,5 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Saves } from "./sync.ts";
+import { homeAddress } from "../lib/where.ts";
 import { ONLINE } from "./config.ts";
 
 // The only file that knows which service is used. Another service? Write these same functions for it.
@@ -41,7 +42,7 @@ const ok = <T extends { error: Err }>(r: T): T => {
 export function connect(): Service {
   const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } }); // account.ts tries again by itself
   const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? "") } : null);
-  const home = location.origin + import.meta.env.BASE_URL;
+  const home = homeAddress();
   return {
     watch: (on) => void db.auth.onAuthStateChange((event, s) => on(person(s?.user), event === "PASSWORD_RECOVERY" ? "new-password" : "")),
     signUp: async (email, password, name) => (ok(await db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: home } })).data.session ? "in" : "mail"),

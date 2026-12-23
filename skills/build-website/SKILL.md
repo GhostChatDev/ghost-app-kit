@@ -15,6 +15,6 @@ description: "Build or change a website made with this kit: pages, sections, for
 - **Don't make it look like every other site:** don't line up three equal cards after the first screen, don't centre everything, don't repeat a layout twice in a row. Use the hero shape that fits (`split`, `poster`, `type`, `under`).
 - **Sample text:** replace all of it, or tell the person exactly what is still made up (prices, reviews, addresses). Never invent reviews, customers or numbers.
 - **Forms:** `Contact` opens the visitor's own email app until a service is connected; then it really sends (skill `online`). Say which one it is now.
-- **Taking money:** the shop orders by email. Real payments go through a payment company's own page. Never collect card numbers.
+- **Taking money:** skill `payments`. Until it is connected, the shop orders by email. Never collect card numbers.
 
 Finish with the skills `write-words`, `seo` and `review`.

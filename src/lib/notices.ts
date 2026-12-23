@@ -6,4 +6,6 @@ export const readAll = (all: Notice[]) => all.map((n) => ({ ...n, read: true }))
 export const unread = (all: Notice[]) => all.filter((n) => !n.read).length;
 export const reviveNotices = (raw: unknown): Notice[] => (Array.isArray(raw) ? raw.filter((n) => n && typeof n.id === "string" && typeof n.title === "string" && typeof n.at === "number").map((n) => ({ id: n.id, title: n.title, text: String(n.text ?? ""), at: n.at, read: Boolean(n.read) })) : []);
 // Reminders whose time has come. One that was missed by more than two hours is no use any more.
+// A phone wants a number for each reminder, the same one every time.
+export const numberOf = (id: string) => { let h = 0; for (const c of id) h = (h * 31 + c.codePointAt(0)!) | 0; return h; };
 export const due = (all: Reminder[], now: number, done: string[]) => all.filter((r) => r.at <= now && r.at > now - 7_200_000 && !done.includes(r.id));
