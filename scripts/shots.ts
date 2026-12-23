@@ -18,7 +18,7 @@ await pool(TEMPLATES.filter((t) => !only || t.id === only).map((t) => async () =
     await page.goto(`${url}/#/kit/templates`);
     await page.getByRole("link", { name: `Open ${t.name}`, exact: true }).last().click(); // opens it in its own style
     await page.reload({ waitUntil: "networkidle" });
-    await page.addStyleTag({ content: ".try-back, .game > p { display: none !important }" });
+    await page.addStyleTag({ content: ".try-bar, .game > p { display: none !important }" });
     if (t.kind === "app") await fill(page);
     if (t.kind === "game") {
       const play = page.getByRole("button", { name: "Play" });

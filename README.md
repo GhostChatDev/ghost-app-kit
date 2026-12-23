@@ -1,13 +1,13 @@
 # Ghost App Kit
 
-Project files for **any** app: 12 complete styles, 89 app ideas in 17 genres, and a picker that chooses for you.
-Pick a look and an idea (or press **Surprise me**), and the kit writes your app's brief, colours, fonts and name.
-Then Ghost Code builds it from those files. A working example app (**Lists**) shows how it all fits.
+A template for making **websites, apps and games**. 21 finished projects to start from, 12 complete styles, movement, a game kit,
+89 app ideas, and skills that tell your AI how to build each kind. Pick one, give it your name, and change it.
 
-![The kit's style gallery](design/screens/kit-styles.png)
+![The kit's template gallery](design/screens/kit-templates.png)
 
 ## Start
-You need Node 22 or newer.
+1. On GitHub, press **Use this template** and make your own repository. (Don't see the button? Settings, then tick **Template repository**.)
+2. You need [Node](https://nodejs.org) 22.12 or newer. In your project's folder:
 
 ```bash
 npm install
@@ -17,44 +17,44 @@ npm install
 npm run dev
 ```
 
-Open the address it prints and add `/#/kit` to the end (or press the palette button in the demo). The kit has three tabs:
-
-- **Styles:** 12 looks, each with light and dark. Tap one to try it on everything.
-- **Ideas:** 89 apps people use every week, by genre, with search.
-- **Your app:** your picks (genre, idea, style, twist, who it's for), dice to re-roll any one, and your PRODUCT.md to copy or download.
-
-## Let it choose (or choose yourself) from the command line
+3. Open the address it prints and add `/#/kit`. Try the templates and the styles there.
+4. Start yours:
 
 ```bash
-npm run pick
+npm run new -- --template cafe --name "My Café" --style warm
 ```
 
-Chooses everything at random and writes the files. Name what you want and it chooses the rest:
+Your project is now in `src/app/`. The command never writes over work that is already there.
 
+## The templates
+| Websites | Apps | Games |
+|---|---|---|
+| `cafe` café, restaurant | `lists` checklists | `runner` endless runner |
+| `portfolio` artist, designer | `budget` money | `bricks` paddle and ball |
+| `shop` small shop | `habits` daily habits | `stars` catch and dodge |
+| `event` festival, party | `focus` timer | `merge` number puzzle |
+| `service` local business | `notes` notes | `pairs` memory |
+| `launch` app or product page | `recipes` recipes, cook mode | |
+| `blog` blog, magazine | `learn` flash cards | |
+| `docs` help pages | `planner` week plan | |
+
+Pictures of all of them, and what to change first: [TEMPLATES.md](TEMPLATES.md)
+
+![Websites, apps and games](design/screens/templates.png)
+
+## Build it with Ghost Code
+Connect your new repository and say what you want:
+
+> Read AGENTS.md and skills/start/SKILL.md. I want a website for my bakery, called Hearth.
+
+It reads the rules, picks a template and a style, and builds. More prompts: [AI-PROMPTS.md](AI-PROMPTS.md)
+
+## Change the look
 ```bash
-npm run pick -- --genre money
+npm run pick -- --style ocean
 ```
 
-```bash
-npm run pick -- --idea budget --style luxe
-```
-
-```bash
-npm run pick -- --seed 42 --dry
-```
-
-`--dry` only prints the brief. The same `--seed` always gives the same pick. See every genre, style, twist and
-audience with `npm run ideas`, or one genre's ideas with `npm run ideas -- money`.
-
-`npm run pick` writes: `PRODUCT.md` (the brief), `src/app.config.ts` (name, idea, style), the style block in
-`src/styles/tokens.css` (colours, fonts, corners), and the name and colours in `index.html` and the web app manifest.
-
-## Then build it
-Ask Ghost Code (the kit's "Your app" tab copies this prompt for you):
-
-> Read PRODUCT.md, DESIGN.md and AGENTS.md first. Build version 1 of my app in this project.
-
-More prompts, including ones that have an AI invent new ideas or a new style, are in `AI-PROMPTS.md`.
+Only the look changes: your screens, words and data stay.
 
 ## The styles
 
@@ -75,34 +75,35 @@ More prompts, including ones that have an AI invent new ideas or a new style, ar
 
 ![The demo app in six styles](design/screens/demo-styles.png)
 
-## The genres
-Productivity · Money · Health · Fitness · Food & Cooking · Travel · Learning · Home & Family · Shopping ·
-Social & Community · Entertainment · Creative · Work & Career · Kids & School · Pets · Events · Everyday Tools.
-Every idea is in `IDEAS.md`.
+## No idea yet?
+Press **Surprise me** in the kit, or:
+
+```bash
+npm run pick
+```
+
+It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and writes PRODUCT.md. Choose part of it yourself with
+`npm run pick -- --genre money`; add `--dry` to only look. All ideas: [IDEAS.md](IDEAS.md)
 
 ## What's inside
-| File | What it is |
+| Place | What it is |
 |---|---|
-| `PRODUCT.md` | What the app is, for whom, what's in and out. `npm run pick` writes it. |
-| `DESIGN.md` | The design system: what the tokens mean, and 10 rules. |
-| `AGENTS.md` | Rules for anyone (or any AI) building it. |
-| `IDEAS.md` | All 89 ideas, twists and audiences. |
-| `AI-PROMPTS.md` | Prompts for Ghost Chat and Ghost Code: pick, invent ideas, make a style, build. |
-| `src/catalog/` | The styles, genres and ideas, and the picker. Add your own there. |
-| `src/app.config.ts` | Your app's name, idea and style. `showKit: false` before you ship. |
-| `src/styles/tokens.css` | Every colour and size, light and dark (the style block is written by `npm run pick`). |
-| `src/components/` | Button, Sheet, Toast, EmptyState: accessible and ready to reuse. |
-| `src/kit/` | The kit's screens. A separate bundle: your app never loads it. |
-| `tests/` | The catalog, the picker, and a design test that keeps every colour in every style readable. |
-| `design/screens/` | How the kit and the demo should look. |
+| `src/app/` | **Your project** |
+| `src/templates/` | The 21 templates |
+| `src/web/`, `src/game/`, `src/components/`, `src/motion/` | Website sections, the game kit, app parts, movement |
+| `src/catalog/` | The styles, ideas and the list of templates |
+| `skills/` | How to build each kind of thing, step by step, for your AI |
+| `tests/` | Rules of every app and game, readable colours, no secrets |
 
-## Build it with Ghost Code
-Make this repository a template on GitHub (Settings, then **Template repository**), and start each new app with **Use this template**. Connect the new repository to Ghost Code and say what to build: it reads AGENTS.md, PRODUCT.md and DESIGN.md first, every time.
-
-## Keys and secrets
-Never put an API key in the code or in a file that is saved to git. Put it in your host's settings, or in a `.env.local` file on your own computer: git ignores `.env`, `.env.*`, `*.pem` and `*.key`. Write the names your app needs (no values) in `.env.example`. `npm test` fails if a secret file or a key is found in the project.
+| Guide | For |
+|---|---|
+| [TOOLS.md](TOOLS.md) | Every tool and command, and what to add when you need more |
+| [DESIGN.md](DESIGN.md), [STYLES.md](STYLES.md), [MOTION.md](MOTION.md) | The look, the colours, the movement |
+| [AGENTS.md](AGENTS.md), [PRODUCT.md](PRODUCT.md) | The rules, and what you are making |
+| [SHIP.md](SHIP.md) | Going online, and on phones |
 
 ## Before you ship
+Set `showKit: false` in `src/app.config.ts`, then:
 
 ```bash
 npm test
@@ -112,11 +113,20 @@ npm test
 npm run build
 ```
 
-Set `showKit: false` in `src/app.config.ts`. The built app is in `dist/`: put it on any static host (Vercel, Netlify, GitHub Pages).
+```bash
+npm run check -- --mine
+```
+
+The finished files are in `dist/`. The first time, `check` needs its browser: `npx playwright install chromium`. The whole list is in [SHIP.md](SHIP.md).
 
 ## Built in
-- 12 styles × light and dark, every text colour checked for readability by a test.
-- Light and dark mode remembered, no flash on load.
-- Works offline; data stays on the device. Installs to a phone's home screen.
-- Keyboard, screen-reader and reduced-motion friendly. 44 px touch targets.
-- React 19, TypeScript, Vite. All fonts bundled with the app; no outside calls.
+- Light and dark in every style, with every text colour checked by a test.
+- Opens without a connection after the first visit. Can be put on a phone's home screen.
+- Websites are real HTML pages with titles and link previews, also without JavaScript.
+- Apps keep data on the device, with Undo, "Save a copy" and "Delete everything".
+- Games work with keys, fingers and a gamepad (canvas games), with pause, sound and a best score.
+- Works with a keyboard, and stays still for people who ask for less motion.
+- Calls no other site.
+
+## Keys and secrets
+Never put an API key in the code. Put it in your host's settings, or in `.env.local` on your own computer (git ignores it). Names only go in `.env.example`. `npm test` fails if a key is found.

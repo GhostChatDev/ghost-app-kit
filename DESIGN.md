@@ -16,7 +16,8 @@ Your app's look comes from its **style**: one of the 12 in `src/catalog/styles.t
 | `--danger` | Deleting and errors |
 | `--font-body`, `--font-display`, `--display-weight`, `--display-case` | Reading text, headings (some styles use capitals) |
 | `--radius-sm/md/lg`, `--border-w`, `--shadow`, `--btn-shadow` | Corners, outline width, card and button shadows (soft, hard, glow or none) |
-| `--space-xs…xl`, `--tap`, `--fast`, `--calm` | Spacing (4 to 32), the 44 px touch size, motion times |
+| `--space-xs…xl`, `--tap` | Spacing (4 to 32), the 44 px touch size |
+| `--fast`, `--calm`, `--enter`, `--rise`, `--ease`, `--spring` | How things move (MOTION.md) |
 
 ## Make your own style
 Copy a style in `src/catalog/styles.ts`, give it a new `id`, change the colours, then:
@@ -36,7 +37,7 @@ Then `npm run pick -- --style <your id>` writes it into tokens.css. `AI-PROMPTS.
 5. **Fingers first**: everything pressable is at least 44 px tall.
 6. **Every screen has its states**: empty (what it's for and the one thing to do), loading, error (what happened, what to do), and full.
 7. **Nothing lost by accident**: anything deleted can be undone from the toast, or is asked about first.
-8. **Calm motion**: 140 ms for presses, 220 ms for sheets and toasts. Respect "reduce motion" (base.css turns it off).
+8. **Movement comes from the style** (`--fast --calm --enter --rise --ease --spring`, MOTION.md). Never your own numbers. Respect "reduce motion" (base.css turns it off).
 9. **Keyboard and screen readers**: a visible focus ring, every icon button has a label, sheets keep focus inside and give it back.
 10. **No sideways scrolling** at any width.
 
@@ -44,12 +45,26 @@ Then `npm run pick -- --style <your id>` writes it into tokens.css. `AI-PROMPTS.
 Each style names a body font and a display font; `src/lib/fonts.ts` loads only the ones your style uses. They are
 bundled with the app (`@fontsource`), so no font site is called. Body text is 16 px; labels and buttons 600 weight.
 
-## Components (src/components)
-- `Button`: primary, quiet, ghost, danger; `icon` for square icon buttons (always give `aria-label`).
-- `Sheet`: bottom sheet on phones, centred dialog from 720 px.
-- `Toast`: a short message, with Undo when something was removed.
-- `EmptyState` and `Mascot`: the drawing, a title, one line, one action.
-- Classes in `components.css`: `.card`, `.input`, `.field`.
+## Components
+Import from `#src/components/index.ts`. Each one works with a keyboard, a finger and a screen reader.
+
+| For | Parts |
+|---|---|
+| Doing | `Button` (primary, quiet, ghost, danger; `icon` needs an `aria-label`), `Switch`, `Choice`, `Stepper`, `Field` (input, select, textarea, with hint and error) |
+| Showing | `Row`, `Badge`, `Avatar`, `Stat`, `Meter`, `Ring`, `Bars`, `Accordion`, `Art`, `Picture` |
+| Telling | `Toast` and `useToast` (with Undo), `EmptyState`, `Waiting`, `Trouble`, `Problem` |
+| Frames | `AppShell` (apps: bar, tabs, settings), `Sheet` (from the bottom on phones, a dialog on wide screens) |
+
+**Websites** (`#src/web/index.tsx`): `Site`, `Hero`, `Band`, `Grid`, `PriceList`, `Steps`, `Plan`, `Contact`.
+**Games** (`#src/game/index.tsx`): `CanvasGame`, `GameFrame`, `GameCard`, `useBest`.
+
+## Websites that don't look like all the others
+1. Say the real thing in the first line, in words only this business would use.
+2. Never the same layout twice in a row. No row of three equal cards straight after the first screen.
+3. Left before centre. Centre only something short that stands alone.
+4. One strong picture beats six small icons.
+5. Big type is a picture too: let one headline be very large.
+6. Give one section a full colour (`tone="main"` or `"ink"`), and leave the rest quiet.
 
 ## Mascot
 The kit has a simple drawing (a paper list with a tick). Give your app its own: a small, friendly character or
