@@ -2,7 +2,8 @@ import { renderToString } from "react-dom/server";
 import { StrictMode } from "react";
 import { APP } from "./app.config.ts";
 import { Problem } from "./components/Problem.tsx";
-import { SiteContext, type TemplateModule } from "./lib/site.tsx";
+import { SiteContext, has, type TemplateModule } from "./lib/site.tsx";
+import { Lost } from "./web/more.tsx";
 import * as mine from "./app/index.tsx";
 
 // Used only by the build (scripts/after-build.ts): your website's pages as real HTML, so search engines, link previews
@@ -10,4 +11,4 @@ import * as mine from "./app/index.tsx";
 const Mine = mine.default;
 export const name = APP.name;
 export const pages = (mine as TemplateModule).pages ?? [];
-export const render = (path: string) => renderToString(<StrictMode><Problem><SiteContext.Provider value={{ path }}><Mine /></SiteContext.Provider></Problem></StrictMode>);
+export const render = (path: string) => renderToString(<StrictMode><Problem><SiteContext.Provider value={{ path }}>{has(pages, path) ? <Mine /> : <Lost name={name} />}</SiteContext.Provider></Problem></StrictMode>);

@@ -1,6 +1,9 @@
-// Makes the finished app open without a connection (public/sw.js). Only in the built app, never while you develop.
+import { isPhone } from "./where.ts";
+
+// Makes the finished app open without a connection (public/sw.js). Only in the built app, never while you develop, and not in a phone app:
+// that has its files on the phone already, and an old copy would hide the next version.
 export function keepOffline() {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  if (isPhone || !import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   addEventListener("load", async () => {
     try {
       await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);

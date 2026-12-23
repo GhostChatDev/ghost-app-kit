@@ -12,5 +12,8 @@ description: "Build or change an app made with this kit: screens, lists, forms, 
 5. **Nothing lost:** anything removed offers Undo: `say("Removed", () => set(before))`.
 6. Days: use `#src/lib/dates.ts`, never add 86,400,000 (clock changes break it). Money: whole cents.
 
-Needs accounts or the same data on every device? Skill `online`. Sharing between people needs its own tables and rules: say what it takes before you start.
+7. **Ready screens** (`#src/components/index.ts`, try them at `/#/kit/screens`): `Welcome`, `Finder` with `find()`, `Calendar`, `Thread`, `Bell` with `useNotices()`, `PhotoButton`, `LineChart`, `RankBars`. Use these before you make your own.
+8. Reminders on a website only come while the page is open. Say so; in a phone app (skill `phone-app`) they always come.
+
+Needs accounts or the same data on every device? Skill `online`. People talking to each other: start from the `chat` template. Other sharing needs its own tables and rules: say what it takes before you start.
 Finish with `review`.

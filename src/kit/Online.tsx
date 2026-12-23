@@ -18,7 +18,8 @@ export function Online() {
     rename: async (name) => (await wait(), setWho((w) => w && { ...w, name })), leave: async () => (await wait(), setWho(null)), remove: async () => (await wait(), setWho(null)), again: () => undefined,
   };
   const rows = [
-    ["Accounts, and data on every device", hasAccounts, "In all 8 apps. People sign in from Settings.", "Off: apps keep everything on the device."],
+    ["Accounts, and data on every device", hasAccounts, "In every app. People sign in from Settings.", "Off: apps keep everything on the device."],
+    ["Paying with a card", Boolean(ONLINE.pay), "In the shop's basket, on Stripe's own page.", "Off: the shop takes orders by email. How to connect it: PAY.md."],
     ["Forms that send", Boolean(ONLINE.form || hasAccounts), ONLINE.form ? "Contact forms go to your form service." : "Contact forms go to your letters table.", "Off: contact forms open the visitor's own email app."],
   ] as const;
   return (

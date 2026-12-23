@@ -1,5 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Saves } from "./sync.ts";
+import { homeAddress } from "../lib/where.ts";
 import { ONLINE } from "./config.ts";
 
 // The only file that knows which service is used. Another service? Write these same functions for it.
@@ -14,6 +15,20 @@ export type Service = {
   rename(name: string): Promise<void>;
   remove(): Promise<void>;
   saves: (owner: string) => Saves;
+  rooms: Rooms;
+};
+// Chat (supabase/chat.sql). Rooms are private; people come in with the invite code.
+export type Room = { id: string; name: string; code: string };
+export type Words = { id: number; person: string; name: string; text: string; sent_at: string };
+export type Rooms = {
+  mine(): Promise<Room[]>;
+  make(name: string, me: string): Promise<string>;
+  join(code: string, me: string): Promise<string>;
+  leave(room: string): Promise<void>;
+  people(room: string): Promise<{ person: string; name: string }[]>;
+  read(room: string): Promise<Words[]>; // the newest 200, oldest first
+  say(room: string, text: string): Promise<void>;
+  unsay(id: number): Promise<void>;
 };
 // Every problem leaves here as a short code; words.ts turns it into a sentence.
 export class Trouble extends Error {}
@@ -27,7 +42,7 @@ const ok = <T extends { error: Err }>(r: T): T => {
 export function connect(): Service {
   const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } }); // account.ts tries again by itself
   const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? "") } : null);
-  const home = location.origin + import.meta.env.BASE_URL;
+  const home = homeAddress();
   return {
     watch: (on) => void db.auth.onAuthStateChange((event, s) => on(person(s?.user), event === "PASSWORD_RECOVERY" ? "new-password" : "")),
     signUp: async (email, password, name) => (ok(await db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: home } })).data.session ? "in" : "mail"),
@@ -37,6 +52,16 @@ export function connect(): Service {
     setPassword: async (password) => void ok(await db.auth.updateUser({ password })),
     rename: async (name) => void ok(await db.auth.updateUser({ data: { name } })),
     remove: async () => { ok(await db.rpc("delete_me")); await db.auth.signOut({ scope: "local" }); },
+    rooms: {
+      mine: async () => ok(await db.from("rooms").select("id, name, code").order("made_at")).data!,
+      make: async (room_name, my_name) => ok(await db.rpc("make_room", { room_name, my_name })).data as string,
+      join: async (invite, my_name) => ok(await db.rpc("join_room", { invite, my_name })).data as string,
+      leave: async (r) => void ok(await db.rpc("leave_room", { r })),
+      people: async (room) => ok(await db.from("members").select("person, name").eq("room", room).order("name")).data!,
+      read: async (room) => ok(await db.from("messages").select("id, person, name, text, sent_at").eq("room", room).order("id", { ascending: false }).limit(200)).data!.reverse(),
+      say: async (r, words) => void ok(await db.rpc("say", { r, words })),
+      unsay: async (id) => void ok(await db.from("messages").delete().eq("id", id)),
+    },
     saves: (owner) => ({
       get: async (app) => ok(await db.from("saves").select("data, rev").eq("owner", owner).eq("app", app).maybeSingle()).data,
       add: async (app, data) => { const r = await db.from("saves").insert({ app, data }); return r.error?.code === "23505" ? false : (ok(r), true); },

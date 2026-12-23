@@ -2,7 +2,7 @@
 
 Off until you connect it. Then:
 
-- **All 8 apps get accounts:** make an account, sign in, forgot password, change name or password, sign out, delete my account.
+- **Apps get accounts:** make an account, sign in, forgot password, change name or password, sign out, delete my account.
 - **What people make is on all their devices.** The app still works without a connection and catches up later. When two devices both changed something, both changes are kept.
 - **Contact forms really send.** What visitors write lands in a table only you can read.
 
@@ -53,8 +53,15 @@ One person's things: up to 2 MB of text for each app. Pictures and files don't b
 
 Another service? Only `src/online/service.ts` knows about Supabase: write the same functions for yours.
 
+## Chat between people
+For the `chat` template. Do steps 1 to 6 first. Then in **SQL Editor** paste everything from [supabase/chat.sql](supabase/chat.sql) and press **Run**.
+
+Someone makes a room and sends its invite; only people with the invite can read it. New words show within about four seconds while the app is open. There is no sign on a closed app when someone writes: that needs a server that sends push messages, which isn't in this kit. When the last person leaves, the room and everything in it is deleted.
+
+Anyone with the invite gets in, and there is no way yet to take someone out or to report a person. For a family or a team that's fine. For strangers it isn't: stores and many countries then ask for reporting and blocking.
+
 ## Not in here
-Sharing with other people, signing in with Google or Apple, payments, and files. The shop still takes orders by email.
+Signing in with Google or Apple, shared lists, and files. Paying is in [PAY.md](PAY.md).
 
 ## Before real people use it
 - Say on your website what you keep, why, and how to have it removed. Rules differ by country: ask someone who knows yours.

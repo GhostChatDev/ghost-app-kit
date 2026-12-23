@@ -7,14 +7,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SKIP = new Set(["node_modules", "dist", ".git"]);
+const COPIES = new Set(["android/app/src/main/assets/public", "ios/App/App/public"]); // copies of dist in a phone app: git ignores them too
 const files = (dir: string): string[] =>
-  readdirSync(dir).flatMap((n) => (SKIP.has(n) ? [] : statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
+  readdirSync(dir).flatMap((n) => (SKIP.has(n) || COPIES.has(join(dir, n)) ? [] : statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
 const ALL = files(".").map((f) => f.replace(/^\.\//, ""));
 
 // Secret files by name. .env.example is the one allowed: names only, no values.
 export const SECRET_FILE = /(^|\/)(\.env(\..+)?|.*\.(pem|key|p12|pfx|jks|keystore)|id_(rsa|ed25519)|credentials\.json|service-account.*\.json)$/i;
 // Keys and tokens by shape: OpenAI-style and Anthropic keys, GitHub, Stripe, AWS, Google, Slack, private keys.
-export const SECRET_TEXT = /(sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{20,}|rk_live_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abp]-[A-Za-z0-9-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+export const SECRET_TEXT = /(sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|[sr]k_(live|test)_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abp]-[A-Za-z0-9-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 
 test("no secret file is in the project (.env, keys, credentials)", () => {
   const bad = ALL.filter((f) => SECRET_FILE.test(f) && !/(^|\/)\.env\.example$/.test(f));

@@ -34,7 +34,8 @@ export function unpack(d: Design): { design: Design; files: [name: string, data:
     files.set(name, data);
     return { ...p, src: `pictures/${name}` };
   };
-  return { design: { ...d, sections: d.sections.map((s) => ({ ...s, picture: one(s.picture), items: s.items.map((i) => ({ ...i, picture: one(i.picture) })) })) }, files: [...files] };
+  const all = (xs: Design["sections"]) => xs.map((s) => ({ ...s, picture: one(s.picture), items: s.items.map((i) => ({ ...i, picture: one(i.picture) })) }));
+  return { design: { ...d, sections: all(d.sections), pages: d.pages.map((p) => ({ ...p, sections: all(p.sections) })) }, files: [...files] };
 }
 
 // Is src/app this same website, saved from the studio before and not changed by hand since?

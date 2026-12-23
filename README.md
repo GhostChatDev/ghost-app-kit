@@ -1,6 +1,6 @@
 # Ghost App Kit
 
-A template for making **websites, apps and games**. A website studio, 21 finished projects to start from, 12 complete styles, movement, a game kit,
+A template for making **websites, apps and games**. A website studio, 27 finished projects to start from, 12 complete styles, movement, a game kit,
 89 app ideas, and skills that tell your AI how to build each kind. Pick one, give it your name, and change it.
 
 ![The kit's template gallery](design/screens/kit-templates.png)
@@ -29,11 +29,14 @@ Your project is now in `src/app/`. The command never writes over work that is al
 ## The templates
 | Websites | Apps | Games |
 |---|---|---|
-| `cafe` café, restaurant | `lists` checklists | `runner` endless runner |
-| `portfolio` artist, designer | `budget` money | `bricks` paddle and ball |
-| `shop` small shop | `habits` daily habits | `stars` catch and dodge |
-| `event` festival, party | `focus` timer | `merge` number puzzle |
-| `service` local business | `notes` notes | `pairs` memory |
+| `cafe` café, bakery | `lists` checklists | `runner` endless runner |
+| `restaurant` menu and table requests | `booking` appointments | `bricks` paddle and ball |
+| `homes` real estate, with search | `dashboard` your numbers, charts | `stars` catch and dodge |
+| `gym` classes and prices | `chat` private rooms | `merge` number puzzle |
+| `shop` small shop, basket | `budget` money | `pairs` memory |
+| `portfolio` artist, designer | `habits` daily habits | |
+| `event` festival, party | `focus` timer | |
+| `service` local business | `notes` notes | |
 | `launch` app or product page | `recipes` recipes, cook mode | |
 | `blog` blog, magazine | `learn` flash cards | |
 | `docs` help pages | `planner` week plan | |
@@ -48,9 +51,10 @@ Make a website without code. Run `npm run dev` and open `/#/studio`.
 ![The website studio](design/screens/studio.png)
 
 1. Start from one of six finished websites, or an empty page.
-2. Press a section in the picture to change its words, buttons and pictures. Add sections, move them, undo anything.
-3. Choose one of 12 styles and your own main colour. Look at it as a phone, a tablet or a desktop, light or dark.
-4. Press **Finish**. It tells you what is still missing, then **Make this my project** saves it in `src/app/`.
+2. Add pages: about, services, contact, privacy and more. The menu makes itself.
+3. Press a section in the picture to change its words, buttons and pictures. Add sections, move them, undo anything.
+4. Choose one of 12 styles and your own main colour. Look at it as a phone, a tablet or a desktop, light or dark.
+5. Press **Finish**. It tells you what is still missing, then **Make this my project** saves it in `src/app/`.
 
 You can also download it, and use the file in any copy of this kit:
 
@@ -58,10 +62,27 @@ You can also download it, and use the file in any copy of this kit:
 npm run new -- --from my-site.json
 ```
 
-The studio makes websites of one page. Apps, games, blogs and websites with many pages start with `npm run new -- --template`.
+There are 20 kinds of section, from a price list to reviews, a video and a photo slider. Apps, games, blogs and help pages start with `npm run new -- --template`.
 
 ## Accounts, data online and forms
-Connect a [Supabase](https://supabase.com) project and all 8 apps get sign in, forgot password and the same data on every device, and contact forms really send. Without it, everything keeps working on the device. The steps: [ONLINE.md](ONLINE.md). Try the screens at `/#/kit/online`.
+Connect a [Supabase](https://supabase.com) project and apps get sign in, forgot password and the same data on every device, people can chat in private rooms, and contact forms really send. Without it, everything keeps working on the device. The steps: [ONLINE.md](ONLINE.md). Try the screens at `/#/kit/online`.
+
+## App screens
+Welcome steps, search with filters, a calendar, chat, notices with reminders, photos and charts are ready to use. Try them at `/#/kit/screens`.
+
+![Ready app screens](design/screens/kit-screens.png)
+
+## Payments
+A **Buy** button with a payment link in the studio, or a basket people pay with a card, both with Stripe. Until you connect it, the shop takes orders by email. The steps: [PAY.md](PAY.md)
+
+## In the App Store and Google Play
+One command makes the Android and iPhone projects from yours, with your icon:
+
+```bash
+npm run phone -- --id com.yourname.app
+```
+
+You finish in Android Studio, or in Xcode on a Mac. What you need and what to check: [SHIP.md](SHIP.md)
 
 ## Build it with Ghost Code
 Connect your new repository and say what you want:
@@ -110,8 +131,8 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 | Place | What it is |
 |---|---|
 | `src/app/` | **Your project** |
-| `src/templates/` | The 21 templates |
-| `src/online/`, `supabase/` | Accounts, saved data and forms, and the database rules |
+| `src/templates/` | The 27 templates |
+| `src/online/`, `supabase/` | Accounts, saved data, chat, forms and payments, and the server side of them |
 | `src/studio/` | The website studio |
 | `src/web/`, `src/game/`, `src/components/`, `src/motion/` | Website sections, the game kit, app parts, movement |
 | `src/catalog/` | The styles, ideas and the list of templates |
@@ -124,6 +145,7 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 | [DESIGN.md](DESIGN.md), [STYLES.md](STYLES.md), [MOTION.md](MOTION.md) | The look, the colours, the movement |
 | [AGENTS.md](AGENTS.md), [PRODUCT.md](PRODUCT.md) | The rules, and what you are making |
 | [ONLINE.md](ONLINE.md) | Accounts, data on every device, forms that send |
+| [PAY.md](PAY.md) | A Buy button, a basket with card payments |
 | [SHIP.md](SHIP.md) | Going online, and on phones |
 
 ## Before you ship

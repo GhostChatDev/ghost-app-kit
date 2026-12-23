@@ -17,6 +17,8 @@
     "shots": "node --experimental-strip-types --no-warnings scripts/shots.ts",
     "doctor": "node --experimental-strip-types --no-warnings scripts/doctor.ts",
     "online": "node --experimental-strip-types --no-warnings scripts/online.ts",
+    "phone": "node --experimental-strip-types --no-warnings scripts/phone.ts",
+    "pay": "node --experimental-strip-types --no-warnings scripts/pay.ts",
     "templates": "node --experimental-strip-types --no-warnings scripts/templates-md.ts"
   },
   "dependencies": {

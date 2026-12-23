@@ -5,6 +5,8 @@ description: "Put it online or on a phone. Use when someone says publish, launch
 
 # Ship
 
+In a store? Skill `phone-app`. Taking money? Skill `payments`.
+
 Read SHIP.md and go through it in order. In short:
 
 1. `showKit: false` in `src/app.config.ts`. No sample text left (search `src/app` for "Sample" and "example.com").
