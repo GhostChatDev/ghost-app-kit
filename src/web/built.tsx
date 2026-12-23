@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 import { Accordion, Art, ARTS, type ArtName } from "#src/components/index.ts";
 import { Picture } from "#src/components/Art.tsx";
-import { Go, type Page } from "#src/lib/site.tsx";
+import { Go, usePath, type Page } from "#src/lib/site.tsx";
 import { Marquee, Reveal, Tilt } from "#src/motion/index.tsx";
 import { styleOf } from "#src/catalog/styles.ts";
 import { tintCss } from "#src/catalog/tint.ts";
-import { goodLink, type Art as Pic, type Design, type Section } from "./design.ts";
-import { Band, Contact, Grid, Hero, Plan, PriceList, Site, Steps } from "./index.tsx";
+import { goodLink, view, type Art as Pic, type Design, type Section } from "./design.ts";
+import { Band, Contact, FindUs, Grid, Hero, Logos, LongText, Newsletter, People, Plan, PriceList, Reviews, Site, Slides, Steps, Video } from "./index.tsx";
 
 // Draws a website made in the studio (src/app/site.json). Same sections as the ready templates.
 const pic = (p: Pic | null, first = false): ReactNode => (!p ? null : p.src ? <Picture src={p.src.startsWith("data:") ? p.src : import.meta.env.BASE_URL + p.src} alt={p.alt} first={first} /> : ARTS.includes(p.art as ArtName) ? <Art name={p.art as ArtName} alt={p.alt || undefined} /> : null);
-export const pagesOf = (d: Design): Page[] => [{ path: "/", title: d.name, description: d.description }];
+export const pagesOf = (d: Design): Page[] => [{ path: "/", title: d.name, description: d.description }, ...d.pages.map((p) => ({ path: `/${p.path}/`, title: `${p.name} · ${d.name}`, description: p.description || d.description }))];
 
-function Part({ s, d }: { s: Section; d: Design }) {
+function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
+  if ((s.kind === "reviews" || s.kind === "logos") && !s.items.length) return null; // nothing real yet: nothing shown
   const to = goodLink(s.to), to2 = goodLink(s.to2), band = { id: s.id, title: s.title || undefined, text: s.text || undefined, tone: s.tone };
   switch (s.kind) {
     case "hero": return <Hero title={s.title} text={s.text} tone={s.tone} layout={s.layout as "split"} art={s.layout === "type" ? null : pic(s.picture, true)} actions={([[s.button, to], [s.button2, to2]] as const).filter(([b, t]) => b && t)} />;
@@ -26,18 +27,31 @@ function Part({ s, d }: { s: Section; d: Design }) {
     case "goods": return <Band {...band} wide><ul className="goods">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 3}><Tilt most={5}>{pic(o.picture)}</Tilt><div className="good"><div><h3>{o.title}</h3><p>{o.text}</p></div><strong>{o.price}</strong></div>{s.button && goodLink(d.email) ? <a className="btn btn-quiet" href={`${goodLink(d.email)}?subject=${encodeURIComponent(`Order: ${o.title}`)}&body=${encodeURIComponent(`I'd like to order: ${o.title} (${o.price}).\n\nHow many:\nMy address:\n`)}`} aria-label={`${s.button}: ${o.title}`}>{s.button}</a> : null}</Reveal>)}</ul></Band>;
     case "times": return <Band {...band}><ol className="times">{s.items.map((o, i) => <li key={i}><time>{o.price}</time><strong>{o.title}</strong><span>{o.text}</span></li>)}</ol></Band>;
     case "strip": return <div className={`strip tone-${s.tone}`}>{s.items.length ? <Marquee seconds={Math.max(12, s.items.length * 5)}>{s.items.map((o, i) => <b key={i}>{o.title}</b>)}</Marquee> : null}</div>;
+    case "text": { const H = top ? "h1" : "h2"; return <section id={s.id} tabIndex={-1} className={`tone-${s.tone}`}><div className="read long"><H>{s.title}</H><LongText text={s.text} /></div></section>; }
+    case "reviews": return <Band {...band}><Reviews items={s.items.map((o) => ({ who: o.title, from: o.price, text: o.text }))} /></Band>;
+    case "team": return <Band {...band}><People items={s.items.map((o) => ({ name: o.title, does: o.price, text: o.text, picture: pic(o.picture) }))} /></Band>;
+    case "logos": return <Band {...band}><Logos items={s.items.map((o) => ({ name: o.title, picture: o.picture ? pic({ ...o.picture, alt: o.picture.alt || o.title }) : undefined }))} /></Band>;
+    case "video": return <Band {...band}><Video key={s.to} to={s.to} title={s.title || "Video"} picture={pic(s.picture)} /></Band>;
+    case "map": return <Band {...band} text={undefined}><FindUs place={s.text} picture={pic(s.picture)} /></Band>;
+    case "newsletter": return <Band {...band}><Newsletter email={d.email} button={s.button || undefined} /></Band>;
+    case "slides": return <Band {...band} wide><Slides label={s.title || "Photos"} items={s.items.map((o) => ({ text: o.title, picture: pic(o.picture) }))} /></Band>;
     case "contact": return <Band {...band}><Contact email={d.email} about={s.title || "Message"} button={s.button || "Send"} /></Band>;
   }
 }
 
-export function Built({ design: d }: { design: Design }) {
+export function Built({ design }: { design: Design }) {
+  const path = usePath().slice(1, -1), d = view(design, path);
+  const at = (place: string) => d.pages.filter((p) => p.place === place).map((p) => [p.name, `/${p.path}/`] as const);
+  // The main button is the first page's; a place on that page is only offered there.
+  const first = design.sections.find((s) => s.kind === "hero"), own = path ? undefined : first;
   const hero = d.sections.find((s) => s.kind === "hero"), css = tintCss(d.colour, styleOf(d.style));
-  const main = hero && hero.button && goodLink(hero.to) ? ([hero.button, goodLink(hero.to)] as const) : undefined;
+  const lead = own ?? (first && !first.to.startsWith("#") ? first : hero);
+  const main = lead && lead.button && goodLink(lead.to) ? ([lead.button, goodLink(lead.to)] as const) : undefined;
   return (
     <>
       {css ? <style>{css}</style> : null}
-      <Site name={d.name} links={d.sections.filter((s) => s.menu).map((s) => [s.menu, `#${s.id}`] as const)} action={main} foot={<p>{d.foot || d.name}</p>}>
-        {d.sections.map((s) => <div key={s.id} data-part={s.id}><Part s={s} d={d} /></div>)}
+      <Site name={d.name} links={[...d.sections.filter((s) => s.menu).map((s) => [s.menu, `#${s.id}`] as const), ...at("top")]} action={main} foot={<><p>{d.foot || d.name}</p>{at("foot").length ? <nav aria-label="More">{at("foot").map(([t, to]) => <Go key={to} to={to}>{t}</Go>)}</nav> : null}</>}>
+        {d.sections.map((s, i) => <div key={s.id} data-part={s.id}><Part s={s} d={d} top={!i && s.kind === "text"} /></div>)}
       </Site>
     </>
   );

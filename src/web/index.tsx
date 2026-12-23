@@ -1,23 +1,26 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Field } from "#src/components/index.ts";
-import { Go } from "#src/lib/site.tsx";
+import { Go, tidy, usePath } from "#src/lib/site.tsx";
 import { APP } from "#src/app.config.ts";
 import { DrawTick, Reveal } from "#src/motion/index.tsx";
 import { ONLINE } from "../online/config.ts";
 import { send as sendIt } from "../online/send.ts";
 import { letter, problems, type Letter } from "./letter.ts";
 
+export { FindUs, Logos, LongText, Newsletter, People, Reviews, Slides, Video } from "./more.tsx";
+
 // The sections a website is made of. Each takes your words and pictures; order and tone make the page your own.
 type Link = readonly [text: string, to: string];
 export type Tone = "plain" | "soft" | "sage" | "main" | "ink";
 
 export function Site({ name, links, action, foot, children }: { name: string; links: readonly Link[]; action?: Link; foot: ReactNode; children: ReactNode }) {
+  const path = usePath();
   return (
     <div className="site">
       <a className="skip" href="#content" onClick={(e) => (e.preventDefault(), document.getElementById("content")?.focus())}>Skip to the content</a>
       <header className="site-nav">
         <Go className="wordmark" to="/">{name}</Go>
-        <nav aria-label="Main">{links.map(([t, to], i) => <Go key={i} to={to}>{t}</Go>)}</nav>
+        <nav aria-label="Main">{links.map(([t, to], i) => <Go key={i} to={to} aria-current={to.startsWith("/") && tidy(to) === path ? "page" : undefined}>{t}</Go>)}</nav>
         {action ? <Go className="btn btn-primary" to={action[1]}>{action[0]}</Go> : null}
       </header>
       <main id="content" tabIndex={-1}>{children}</main>
