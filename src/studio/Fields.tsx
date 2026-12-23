@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Art, ARTS, Button, Field } from "../components/index.ts";
-import { drop, goodLink, item, KINDS, LAYOUTS, MOST, shift, TONES, type Art as Pic, type Design, type Item, type Section } from "../web/design.ts";
+import { drop, goodLink, goodPay, item, KINDS, LAYOUTS, MOST, shift, TONES, type Art as Pic, type Design, type Item, type Section } from "../web/design.ts";
 import { videoOf } from "../web/outside.ts";
 
 // The form for one section, made from what KINDS says it has. `key` names the field, so typing in it is one Undo step.
@@ -71,6 +71,7 @@ function Items({ s, onPut }: { s: Section; onPut: Put }) {
           <Field label={k.title} value={x.title} {...cut} onChange={(e) => set(n, { title: e.target.value }, "a")} />
           {k.price ? <Field label={k.price} maxLength={60} value={x.price} onChange={(e) => set(n, { price: e.target.value }, "b")} /> : null}
           {k.text ? <Field as={k.long ? "textarea" : "input"} label={k.text} value={x.text} {...cut} onChange={(e: { target: { value: string } }) => set(n, { text: e.target.value }, "c")} /> : null}
+          {k.pay ? <Field label="Payment link, if you have one" hint="From Stripe: people pay for this with a card (PAY.md)" type="url" maxLength={500} placeholder="https://buy.stripe.com/..." value={x.pay ?? ""} onChange={(e) => set(n, { pay: e.target.value }, "d")} error={x.pay && !goodPay(x.pay) ? "Copy the whole link. It starts with https://" : undefined} /> : null}
           {k.picture ? <PictureField label="Picture" value={x.picture} onChange={(p, key) => set(n, { picture: p }, key)} /> : null}
         </fieldset>))}
       <Button disabled={s.items.length >= MOST.items} onClick={() => onPut({ items: [...s.items, item(k.picture ? { picture: { art: "hills", alt: "" } } : {})] })}><Plus size={18} aria-hidden="true" /> {k.name}</Button>

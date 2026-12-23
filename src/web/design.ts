@@ -6,7 +6,7 @@ export { PAGES };
 
 // A website as plain data: what the studio edits, and what <Built> (built.tsx) draws. It is saved as src/app/site.json.
 export type Art = { art: string; src?: string; alt: string };
-export type Item = { title: string; price: string; text: string; picture: Art | null };
+export type Item = { title: string; price: string; text: string; picture: Art | null; pay?: string };
 export type Tone = "plain" | "soft" | "sage" | "main" | "ink";
 export type Kind = "hero" | "words" | "prices" | "steps" | "points" | "plans" | "questions" | "gallery" | "goods" | "times" | "strip" | "contact" | "text" | "reviews" | "team" | "logos" | "video" | "map" | "newsletter" | "slides";
 export type Section = { id: string; kind: Kind; tone: Tone; layout: string; menu: string; title: string; text: string; button: string; to: string; button2: string; to2: string; picture: Art | null; items: Item[] };
@@ -15,7 +15,7 @@ export type Design = { version: 1; id: string; template: string; name: string; d
 export type Extra = { path: string; name: string; description: string; place: "top" | "foot" | "none"; sections: Section[] };
 
 type Part = "title" | "text" | "long" | "place" | "video" | "picture" | "button" | "button2" | "tone" | "layout" | "menu" | "items";
-type About = { name: string; hint: string; has: Part[]; item?: { name: string; title: string; price?: string; text?: string; long?: boolean; picture?: boolean } };
+type About = { name: string; hint: string; has: Part[]; item?: { name: string; title: string; price?: string; text?: string; long?: boolean; picture?: boolean; pay?: boolean } };
 // What each section is called, which parts it has, and what its list holds. The editor is made from this.
 export const KINDS: Record<Kind, About> = {
   hero: { name: "First screen", hint: "What it is, for whom, and one button", has: ["title", "text", "button", "button2", "picture", "layout", "tone"] },
@@ -26,7 +26,7 @@ export const KINDS: Record<Kind, About> = {
   plans: { name: "Tickets or plans", hint: "Two or three choices with a price", has: ["title", "text", "items", "button", "tone", "menu"], item: { name: "Choice", title: "Name", price: "Price", text: "What you get, one on each line", long: true } },
   questions: { name: "Questions", hint: "Real questions, short answers", has: ["title", "text", "items", "tone", "menu"], item: { name: "Question", title: "Question", text: "Answer", long: true } },
   gallery: { name: "Gallery", hint: "Your work, in pictures", has: ["title", "text", "items", "tone", "menu"], item: { name: "Picture", title: "Name", text: "Small note", picture: true } },
-  goods: { name: "Things to buy", hint: "Products with a price; people order by email", has: ["title", "text", "items", "button", "tone", "menu"], item: { name: "Product", title: "Name", price: "Price", text: "One line", picture: true } },
+  goods: { name: "Things to buy", hint: "Products with a price; people pay with a card or order by email", has: ["title", "text", "items", "button", "tone", "menu"], item: { name: "Product", title: "Name", price: "Price", text: "One line", picture: true, pay: true } },
   times: { name: "Programme", hint: "What happens when", has: ["title", "text", "items", "tone", "menu"], item: { name: "Time", title: "What", price: "Time", text: "Small note" } },
   strip: { name: "Moving row", hint: "Names or words passing by", has: ["items", "tone"], item: { name: "Word", title: "Word" } },
   text: { name: "Long text", hint: "To read: a story, privacy, terms", has: ["title", "long", "tone", "menu"] },
@@ -63,7 +63,9 @@ export function goodLink(to: string): string {
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t)) return `https://${t}`;
   return "";
 }
-export const item = (v: unknown = {}): Item => { const o = rec(v); return { title: text(o.title), price: text(o.price, 60), text: text(o.text), picture: picture(o.picture) }; };
+export const item = (v: unknown = {}): Item => { const o = rec(v), pay = text(o.pay, 500); return { title: text(o.title), price: text(o.price, 60), text: text(o.text), picture: picture(o.picture), ...(pay ? { pay } : {}) }; };
+// Where people pay for one product: a payment link from Stripe or another service. Only a safe web address.
+export const goodPay = (to = "") => (/^https:\/\/[^\s/]+\/\S+$/i.test(to.trim()) ? to.trim() : "");
 export function section(kind: Kind, id: string, v: unknown = {}): Section {
   const o = rec(v);
   return {
@@ -166,6 +168,7 @@ function onePage(d: Design, page: string, out: Missing[]) {
     if (s.picture?.src && has("picture") && !s.picture.alt.trim()) say(`Say what the picture in “${name}” shows, for people who can't see it.`, s.id);
     if (has("title") && !s.title.trim() && s.kind !== "logos") say(`“${KINDS[s.kind].name}” has no heading.`, s.id);
     if (["reviews", "logos"].includes(s.kind) && !s.items.length) say(`“${name}” is empty, so nobody sees it. Add real ones, or remove it.`, s.id);
+    for (const i of s.items) if (i.pay && (!goodPay(i.pay) || /stripe\.com\/test_/.test(i.pay))) say(goodPay(i.pay) ? `The payment link of “${i.title}” is a test: nobody pays with it.` : `The payment link of “${i.title}” isn't right. Copy it again from Stripe.`, s.id);
     if (s.kind === "video" && !videoOf(s.to)) say(`“${name}” has no video yet.`, s.id);
     const gap = [s.title, s.text, ...s.items.flatMap((i) => [i.title, i.price, i.text])].join("\n").match(/\[[^\]\n]{2,}\]/);
     if (gap) say(`Fill in ${gap[0].length > 60 ? `${gap[0].slice(0, 57)}...]` : gap[0]} in “${name}”.`, s.id);

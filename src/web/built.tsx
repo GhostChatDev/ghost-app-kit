@@ -5,7 +5,7 @@ import { Go, usePath, type Page } from "#src/lib/site.tsx";
 import { Marquee, Reveal, Tilt } from "#src/motion/index.tsx";
 import { styleOf } from "#src/catalog/styles.ts";
 import { tintCss } from "#src/catalog/tint.ts";
-import { goodLink, view, type Art as Pic, type Design, type Section } from "./design.ts";
+import { goodLink, goodPay, view, type Art as Pic, type Design, type Section } from "./design.ts";
 import { Band, Contact, FindUs, Grid, Hero, Logos, LongText, Newsletter, People, Plan, PriceList, Reviews, Site, Slides, Steps, Video } from "./index.tsx";
 
 // Draws a website made in the studio (src/app/site.json). Same sections as the ready templates.
@@ -24,7 +24,7 @@ function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
     case "plans": return <Band {...band}><Grid>{s.items.map((o, i) => <Reveal key={i} i={i}><Plan name={o.title} price={o.price} per="" points={o.text.split("\n").filter((l) => l.trim())} to={to || (goodLink(d.email) || "#content")} best={s.items.length > 1 && i === 1} /></Reveal>)}</Grid></Band>;
     case "questions": return <Band {...band}><Accordion items={s.items.map((o) => [o.title, o.text] as const)} /></Band>;
     case "gallery": return <Band {...band} wide><ul className="wall">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 2}><div className="wall-one"><Tilt most={4}>{pic(o.picture)}</Tilt><strong>{o.title}</strong><span>{o.text}</span></div></Reveal>)}</ul></Band>;
-    case "goods": return <Band {...band} wide><ul className="goods">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 3}><Tilt most={5}>{pic(o.picture)}</Tilt><div className="good"><div><h3>{o.title}</h3><p>{o.text}</p></div><strong>{o.price}</strong></div>{s.button && goodLink(d.email) ? <a className="btn btn-quiet" href={`${goodLink(d.email)}?subject=${encodeURIComponent(`Order: ${o.title}`)}&body=${encodeURIComponent(`I'd like to order: ${o.title} (${o.price}).\n\nHow many:\nMy address:\n`)}`} aria-label={`${s.button}: ${o.title}`}>{s.button}</a> : null}</Reveal>)}</ul></Band>;
+    case "goods": return <Band {...band} wide><ul className="goods">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 3}><Tilt most={5}>{pic(o.picture)}</Tilt><div className="good"><div><h3>{o.title}</h3><p>{o.text}</p></div><strong>{o.price}</strong></div><div className="good-pay">{goodPay(o.pay) ? <a className="btn btn-primary" href={goodPay(o.pay)} aria-label={`Buy ${o.title}`}>Buy</a> : null}{s.button && goodLink(d.email) ? <a className="btn btn-quiet" href={`${goodLink(d.email)}?subject=${encodeURIComponent(`Order: ${o.title}`)}&body=${encodeURIComponent(`I'd like to order: ${o.title} (${o.price}).\n\nHow many:\nMy address:\n`)}`} aria-label={`${s.button}: ${o.title}`}>{s.button}</a> : null}</div></Reveal>)}</ul></Band>;
     case "times": return <Band {...band}><ol className="times">{s.items.map((o, i) => <li key={i}><time>{o.price}</time><strong>{o.title}</strong><span>{o.text}</span></li>)}</ol></Band>;
     case "strip": return <div className={`strip tone-${s.tone}`}>{s.items.length ? <Marquee seconds={Math.max(12, s.items.length * 5)}>{s.items.map((o, i) => <b key={i}>{o.title}</b>)}</Marquee> : null}</div>;
     case "text": { const H = top ? "h1" : "h2"; return <section id={s.id} tabIndex={-1} className={`tone-${s.tone}`}><div className="read long"><H>{s.title}</H><LongText text={s.text} /></div></section>; }

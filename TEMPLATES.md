@@ -38,9 +38,9 @@ It copies the template into `src/app/`, which is yours to change, and writes the
 
 **For:** A small shop. A few good things for the house.
 
-- **Has:** First screen, Products, Basket, Order by email
+- **Has:** First screen, Products, Basket, Order by email, Pay with a card (PAY.md)
 - **Main action:** Add to basket
-- **Change first:** Change THINGS to what you sell
+- **Change first:** What you sell is in things.ts
 - **In the picture:** Earthy Calm (`nature`)
 
 ### Lowlight (`event`)
