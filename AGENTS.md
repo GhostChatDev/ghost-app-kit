@@ -3,7 +3,9 @@
 Read PRODUCT.md and DESIGN.md first, every time. For movement, read MOTION.md too.
 
 **Where things go:** your project is `src/app/`. `src/templates/` holds the ready templates: copy from them (`npm run new`),
-don't build your project in there. Shared parts are in `src/components`, `src/web` (websites), `src/game` (games) and `src/motion`.
+don't build your project in there.
+A website made in the studio (`/#/studio`) is `src/app/site.json`; change that file and the studio can still open it. Once `src/app/index.tsx` is
+changed by hand, the studio won't save over it any more: tell the person before you do that. Shared parts are in `src/components`, `src/web` (websites), `src/game` (games) and `src/motion`.
 
 **Skills:** `skills/<name>/SKILL.md` holds the steps for each kind of work. Read the one that fits before you start:
 start, build-website, build-app, build-game, motion, new-style, write-words, pictures, accessibility, speed, seo, ship, review.

@@ -1,6 +1,6 @@
 # Ghost App Kit
 
-A template for making **websites, apps and games**. 21 finished projects to start from, 12 complete styles, movement, a game kit,
+A template for making **websites, apps and games**. A website studio, 21 finished projects to start from, 12 complete styles, movement, a game kit,
 89 app ideas, and skills that tell your AI how to build each kind. Pick one, give it your name, and change it.
 
 ![The kit's template gallery](design/screens/kit-templates.png)
@@ -41,6 +41,24 @@ Your project is now in `src/app/`. The command never writes over work that is al
 Pictures of all of them, and what to change first: [TEMPLATES.md](TEMPLATES.md)
 
 ![Websites, apps and games](design/screens/templates.png)
+
+## The website studio
+Make a website without code. Run `npm run dev` and open `/#/studio`.
+
+![The website studio](design/screens/studio.png)
+
+1. Start from one of six finished websites, or an empty page.
+2. Press a section in the picture to change its words, buttons and pictures. Add sections, move them, undo anything.
+3. Choose one of 12 styles and your own main colour. Look at it as a phone, a tablet or a desktop, light or dark.
+4. Press **Finish**. It tells you what is still missing, then **Make this my project** saves it in `src/app/`.
+
+You can also download it, and use the file in any copy of this kit:
+
+```bash
+npm run new -- --from my-site.json
+```
+
+The studio makes websites of one page. Apps, games, blogs and websites with many pages start with `npm run new -- --template`.
 
 ## Build it with Ghost Code
 Connect your new repository and say what you want:
@@ -90,6 +108,7 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 |---|---|
 | `src/app/` | **Your project** |
 | `src/templates/` | The 21 templates |
+| `src/studio/` | The website studio |
 | `src/web/`, `src/game/`, `src/components/`, `src/motion/` | Website sections, the game kit, app parts, movement |
 | `src/catalog/` | The styles, ideas and the list of templates |
 | `skills/` | How to build each kind of thing, step by step, for your AI |

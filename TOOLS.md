@@ -29,8 +29,9 @@ Movement (`src/motion`), the game kit with its sounds (`src/game`), website sect
 ## The commands
 | Command | What it does |
 |---|---|
-| `npm run dev` | Opens it while you work. The kit is at `/#/kit` |
+| `npm run dev` | Opens it while you work. The kit is at `/#/kit`, the website studio at `/#/studio` |
 | `npm run new` | Lists the templates; with `--template <id>` starts one |
+| `npm run new -- --from <file>` | Makes a website downloaded from the studio your project |
 | `npm run pick -- --style <id>` | Changes only the look |
 | `npm run ideas` | Lists app ideas |
 | `npm run icons` | Makes the app icons |
