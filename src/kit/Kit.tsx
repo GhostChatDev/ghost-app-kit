@@ -1,24 +1,27 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, Check, Copy, Dices, Download, Moon, Search, Sparkles, Sun } from "lucide-react";
-import { Button } from "../components/Button";
-import { EmptyState } from "../components/EmptyState";
-import { Toast } from "../components/Toast";
+import { Button } from "../components/Button.tsx";
+import { EmptyState } from "../components/EmptyState.tsx";
+import { Toast } from "../components/Toast.tsx";
 import { APP } from "../app.config.ts";
 import { shapeOf, varsOf, type Mode } from "../catalog/css.ts";
 import { AUDIENCES, GENRES, TWISTS } from "../catalog/genres.ts";
 import { brief, buildPrompt, command, ideasPrompt, newSeed, pick, type Choice, type Pick } from "../catalog/pick.ts";
 import { STYLES, fontName, styleOf, type Style } from "../catalog/styles.ts";
+import { TEMPLATES } from "../catalog/templates.ts";
 import { loadFonts } from "../lib/fonts.ts";
 import { currentTheme, previewStyle, setTheme, shownStyle } from "../lib/theme.ts";
+import { Motion } from "./Motion.tsx";
+import { Templates } from "./Templates.tsx";
 import "./kit.css";
 
 // The kit: try every style, browse the app ideas, or let "Surprise me" choose, then copy your app's brief.
 // It is a separate bundle (main.tsx loads it only at /#/kit) and goes away when APP.showKit is false.
 
-type Tab = "styles" | "ideas" | "app";
-const TABS: [Tab, string][] = [["styles", `Styles (${STYLES.length})`], ["ideas", `Ideas (${GENRES.reduce((n, g) => n + g.ideas.length, 0)})`], ["app", "Your app"]];
+type Tab = "templates" | "styles" | "motion" | "ideas" | "app";
+const TABS: [Tab, string][] = [["templates", `Templates (${TEMPLATES.length})`], ["styles", `Styles (${STYLES.length})`], ["motion", "Movement"], ["ideas", `Ideas (${GENRES.reduce((n, g) => n + g.ideas.length, 0)})`], ["app", "Your app"]];
 const KEY = "kit:pick";
-const tabOf = (): Tab => (location.hash.split("/")[2] as Tab) || "styles";
+const tabOf = (): Tab => (location.hash.split("/")[2] as Tab) || "templates";
 
 function firstChoice(): Choice {
   try {
@@ -116,9 +119,12 @@ export default function Kit() {
             {label}
           </a>
         ))}
+        <a href="#/studio" className="tab">Website studio</a>
       </nav>
 
       <main className="kit-main">
+        {tab === "templates" ? <Templates onOpen={tryStyle} onCopy={copy} /> : null}
+        {tab === "motion" ? <Motion onCopy={copy} /> : null}
         {tab === "styles" ? <Styles mode={mode} chosen={p.style} shown={shown} onChoose={chooseStyle} onReset={() => tryStyle(styleOf(APP.style))} /> : null}
         {tab === "ideas" ? <Ideas chosen={p.idea.id} onChoose={(id) => (set(pick({ ...p.ids, genre: undefined, idea: id })), go("app"))} /> : null}
         {tab === "app" ? (
@@ -288,16 +294,16 @@ function YourApp(props: {
   );
   return (
     <div className="your-app">
-      <section className="card hero" style={scoped(p.style, currentTheme())} aria-labelledby="app-name">
+      <section className="card kit-hero" style={scoped(p.style, currentTheme())} aria-labelledby="app-name">
         <p className="eyebrow">
           <span aria-hidden="true">{p.genre.emoji}</span> {p.genre.name} · for {p.audience}
         </p>
         <h1 id="app-name">{p.idea.name}</h1>
-        <p className="hero-line">{p.idea.oneLine}</p>
-        <p className="hero-twist">
+        <p className="kit-hero-line">{p.idea.oneLine}</p>
+        <p className="kit-hero-twist">
           <Sparkles size={16} aria-hidden="true" /> Twist: {p.twist}
         </p>
-        <div className="hero-actions">
+        <div className="kit-hero-actions">
           <Button kind="primary">{p.idea.main}</Button>
           {props.shown.id !== p.style.id ? <Button onClick={props.onTry}>Try {p.style.name} everywhere</Button> : null}
         </div>
@@ -309,18 +315,15 @@ function YourApp(props: {
         <dl>
           <div>
             <dt>Genre</dt>
-            <dd>{p.genre.name}</dd>
-            <span>{again("genre", "genre")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span>
+            <dd>{p.genre.name} <span>{again("genre", "genre")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt>Idea</dt>
-            <dd>{p.idea.name}</dd>
-            <span>{again("idea", "idea")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span>
+            <dd>{p.idea.name} <span>{again("idea", "idea")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt>Style</dt>
-            <dd>{p.style.name}</dd>
-            <span>{again("style", "style")}<Button kind="ghost" onClick={() => props.go("styles")}>Browse</Button></span>
+            <dd>{p.style.name} <span>{again("style", "style")}<Button kind="ghost" onClick={() => props.go("styles")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt><label htmlFor="pick-twist">Twist</label></dt>
@@ -346,7 +349,7 @@ function YourApp(props: {
         <ol>
           <li>
             In this project folder, run:
-            <div className="code">
+            <div className="kit-code">
               <code>{command(p)}</code>
               <Button kind="ghost" icon aria-label="Copy the command" onClick={() => onCopy(command(p), "Command")}><Copy size={18} aria-hidden="true" /></Button>
             </div>
@@ -354,14 +357,14 @@ function YourApp(props: {
           </li>
           <li>
             Ask Ghost Code to build it:
-            <div className="code">
+            <div className="kit-code">
               <code>{buildPrompt(p).split("\n")[0]} …</code>
               <Button kind="ghost" icon aria-label="Copy the build prompt" onClick={() => onCopy(buildPrompt(p), "Build prompt")}><Copy size={18} aria-hidden="true" /></Button>
             </div>
           </li>
           <li>
             Want more ideas like this? Ask Ghost Chat for ten new ones:
-            <div className="code">
+            <div className="kit-code">
               <code>{ideasPrompt(p).split("\n")[0]} …</code>
               <Button kind="ghost" icon aria-label="Copy the ideas prompt" onClick={() => onCopy(ideasPrompt(p), "Ideas prompt")}><Copy size={18} aria-hidden="true" /></Button>
             </div>

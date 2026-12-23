@@ -3,6 +3,16 @@
 Copy a prompt, fill in the parts in [brackets], and paste it into Ghost Chat (for ideas and choices) or Ghost Code
 (for building, in this project). The kit's "Your app" tab fills in the first two for you.
 
+## 0. Start from a ready template
+> Read AGENTS.md, TEMPLATES.md and skills/start/SKILL.md. I want to make [a website / an app / a game] for [who]
+> called “[name]”. The one thing people do there is [what]. Choose the nearest template and a style that suits it,
+> tell me why in one line, start it with `npm run new`, then replace the sample words with mine: [your details].
+
+**A game:** "Read skills/build-game/SKILL.md. Start from the `runner` template. The player is [who], they avoid [what], and
+[one new idea]. Test the rules first, then change the drawing."
+
+**More life:** "Read MOTION.md. Add movement to [screen]: one big moment, the rest quiet. Check it with reduce motion on."
+
 ## 1. Let the AI pick for me
 > I'm building an app with the Ghost App Kit. Here are the choices: genres and ideas in IDEAS.md, styles in README.md
 > ("The styles"). Ask me 3 short questions about who I am and what I struggle with each week. Then pick one idea, one
@@ -36,7 +46,7 @@ Copy a prompt, fill in the parts in [brackets], and paste it into Ghost Chat (fo
 
 ## 6. Add the smart touch (after version 1 works)
 > Add the smart touch from PRODUCT.md ("What makes it different"). It must only suggest: the person always decides,
-> and the app still works fully when it's off or offline. Put the logic in `src/lib/`, with tests that don't call
+> and the app still works fully when it's off or offline. Put the logic in `src/app/`, with tests that don't call
 > any outside service. Tell me what it costs to run and where a key would be kept (never in the app's code).
 
 ## 7. Review before shipping

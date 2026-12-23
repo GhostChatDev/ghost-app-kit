@@ -1,9 +1,10 @@
-// Your app: its name, its idea and its style. `npm run pick` writes this file; you can also change it by hand
-// (then run `npm run pick -- --idea <id> --style <id>` so tokens.css and PRODUCT.md follow).
-// showKit: the kit (style gallery and idea picker) is at /#/kit. Set it to false before you ship.
-export const APP: { name: string; idea: string; style: string; showKit: boolean } = {
+// Your project: its name, its idea, its style and the template it started from. `npm run new` and `npm run pick` write
+// this file; you can also change it by hand (change the style with `npm run pick -- --style <id>`, so tokens.css follows).
+// showKit: the kit (templates, styles, motion, ideas) is at /#/kit. Set it to false before you ship.
+export const APP: { name: string; idea: string; style: string; template: string; showKit: boolean } = {
   name: "Lists",
   idea: "lists",
   style: "warm",
+  template: "lists",
   showKit: true,
 };

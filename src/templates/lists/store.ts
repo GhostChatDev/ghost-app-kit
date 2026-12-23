@@ -1,4 +1,4 @@
-import { empty, revive, type State } from "./lists";
+import { empty, revive, type State } from "./logic.ts";
 
 // Kept on this device only (localStorage): no account, nothing uploaded. If the browser won't save (a private window,
 // storage full), the app still works for this visit and says so once.

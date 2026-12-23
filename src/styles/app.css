@@ -7,7 +7,7 @@
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
-.wordmark { font: var(--display-weight, 800) 22px/1 var(--font-display); text-transform: var(--display-case, none); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; padding: 8px 4px; }
+.wordmark { font: var(--display-weight, 800) 22px/1 var(--font-display); text-transform: var(--display-case, none); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; padding: 0 4px; min-height: var(--tap); display: inline-flex; align-items: center; }
 .wordmark span { color: var(--accent); }
 .topbar-actions { display: flex; align-items: center; gap: var(--space-xs); }
 
@@ -48,8 +48,6 @@
 .muted { color: var(--muted); font-size: 14px; }
 .hint { color: var(--muted); text-align: center; padding: var(--space-lg) 0; }
 
-.meter { height: 8px; border-radius: 99px; background: var(--surface-raised); overflow: hidden; }
-.meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--sage)); transition: width var(--calm) var(--ease); }
 
 .add { display: flex; gap: var(--space-sm); }
 .add .input { flex: 1; min-width: 0; }

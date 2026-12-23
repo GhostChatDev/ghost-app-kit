@@ -9,9 +9,7 @@
   --space-xl: 32px;
   --tap: 44px; /* the smallest thing a finger presses */
 
-  --fast: 140ms; /* a press, a hover */
-  --calm: 220ms; /* a sheet, a toast, a state change */
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* How fast and how far things move is part of the style too: see the block below. */
 }
 
 /* @style:begin (written by `npm run pick`; change the style there or in src/catalog/styles.ts) */
@@ -26,6 +24,12 @@
   --radius-md: 16px;
   --radius-lg: 22px;
   --border-w: 1px;
+  --fast: 160ms;
+  --calm: 280ms;
+  --enter: 640ms;
+  --rise: 18px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --spring: cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 html[data-theme="light"] {
   color-scheme: light;
@@ -42,7 +46,7 @@ html[data-theme="light"] {
   --on-accent: #111111;
   --accent-soft: #FBE3DF;
   --sage: #A3C9C4;
-  --danger: #C2412F;
+  --danger: #B53A29;
   --focus: #0A6C62;
   --shadow: 0 1px 2px #2D313012, 0 8px 24px #2D31300f;
   --btn-shadow: none;

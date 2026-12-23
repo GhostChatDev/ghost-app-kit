@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { Button } from "./Button";
+import { Button } from "./Button.tsx";
 
 // A bottom sheet on phones, a centred dialog on wide screens. Focus goes in, Tab stays in, Escape closes, and focus
 // goes back to the button that opened it.

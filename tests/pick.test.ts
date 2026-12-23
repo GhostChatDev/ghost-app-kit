@@ -73,3 +73,36 @@ test("`npm run pick` writes the brief, the config, the colours, the title and th
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Runs the real command on a copy of the project's files.
+const copyOf = () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), "kit-pick-"));
+  for (const f of ["PRODUCT.md", "src/app.config.ts", "src/styles/tokens.css", "index.html", "public/manifest.webmanifest"]) cpSync(join(root, f), join(dir, f));
+  const run = (...args: string[]) => execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(root, "scripts/pick.ts"), ...args, "--dir", dir], { encoding: "utf8" });
+  return { run, read: (f: string) => readFileSync(join(dir, f), "utf8"), done: () => rmSync(dir, { recursive: true, force: true }) };
+};
+
+test("naming only a style changes only the look: the app's name, idea and brief stay", () => {
+  const c = copyOf();
+  try {
+    c.run("--idea", "budget", "--style", "warm", "--twist", "0", "--audience", "1");
+    const before = c.read("PRODUCT.md");
+    c.run("--style", "ocean");
+    assert.match(c.read("src/app.config.ts"), /name: "Simple Budget",\n\s+idea: "budget",\n\s+style: "ocean"/);
+    assert.match(c.read("src/styles/tokens.css"), /Style: Fresh Ocean/);
+    assert.match(c.read("index.html"), /<title>Simple Budget<\/title>/);
+    const after = c.read("PRODUCT.md");
+    assert.match(after, /Style: \*\*Fresh Ocean\*\* \(`ocean`\)/);
+    const rest = (md: string) => md.split("\n").filter((l) => !/Style:|Fonts:|Pick again/.test(l)).join("\n");
+    assert.equal(rest(after), rest(before), "only the look changed in the brief");
+  } finally {
+    c.done();
+  }
+});
+
+test("every brief keeps the promises AGENTS.md points to", () => {
+  const md = brief(pick({ seed: 5 }));
+  assert.match(md, /## Promises \(never break these\)/);
+  assert.match(md, /Nothing leaves the device unless the person asks/);
+});

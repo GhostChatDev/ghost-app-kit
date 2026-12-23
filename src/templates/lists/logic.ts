@@ -13,6 +13,17 @@ const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0,
 
 export const empty = (): State => ({ version: 1, lists: [], open: null });
 
+// Two lists to look around with.
+export function examples(): State {
+  let s = empty();
+  for (const [name, ...items] of [["Weekend bag", "Rain jacket", "Phone charger", "The good socks", "Tickets"], ["Shopping", "Leeks", "White beans", "Four lemons"]]) {
+    s = addList(s, name);
+    for (const t of items) s = addItem(s, s.open!, t);
+  }
+  const l = s.lists[0];
+  return toggleItem({ ...s, open: l.id }, l.id, l.items[1].id);
+}
+
 export function addList(s: State, name: string, id = newId()): State {
   const n = clean(name, MAX_NAME);
   if (!n) return s;

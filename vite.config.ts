@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { studio } from "./scripts/design.ts";
 
-export default defineConfig({ plugins: [react()] });
+// BASE_PATH is only needed when the site lives in a folder, as on GitHub Pages (/my-repo/).
+export default defineConfig({ base: process.env.BASE_PATH ?? "/", plugins: [react(), studio()] });

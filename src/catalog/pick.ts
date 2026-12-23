@@ -3,6 +3,7 @@
 // random. The same seed always gives the same pick, so a pick can be shared and repeated.
 import { AUDIENCES, GENRES, TWISTS, type Genre, type Idea } from "./genres.ts";
 import { STYLES, fontName, type Style } from "./styles.ts";
+import type { Template } from "./templates.ts";
 
 export type Choice = { genre?: string; idea?: string; style?: string; twist?: number; audience?: number; seed?: number };
 export type Pick = { genre: Genre; idea: Idea; style: Style; twist: string; audience: string; seed: number; ids: Required<Omit<Choice, "seed">> };
@@ -45,6 +46,18 @@ export function pick(c: Choice = {}): Pick {
 // The command that makes this exact pick again (and writes the files).
 export const command = (p: Pick) => `npm run pick -- --idea ${p.ids.idea} --style ${p.ids.style} --twist ${p.ids.twist} --audience ${p.ids.audience}`;
 
+// Every brief carries these: AGENTS.md rule 9 points to them.
+export const PROMISES = `- Nothing leaves the device unless the person asks.
+- Nothing is deleted without Undo or a question first.
+- If something can't be saved or sent, say so plainly; never pretend.`;
+
+// The two lines about the look, the only part of a brief that a change of style touches.
+export const lookLines = (s: Style) => [`Style: **${s.name}** (\`${s.id}\`): ${s.mood}`, `Fonts: ${fontName(s.font.body)} for text, ${fontName(s.font.display)} for headings. Light and dark modes both included.`];
+export const restyle = (md: string, s: Style) => {
+  const [style, fonts] = lookLines(s);
+  return md.replace(/^Style: \*\*.*$/m, () => style).replace(/^Fonts: .*$/m, () => fonts).replace(/· Style: [^·\n]+(?= ·|$)/m, () => `· Style: ${s.name}`).replace(/(npm run (?:pick|new) -- .*--style )[a-z0-9-]+/, (_, a) => a + s.id);
+};
+
 // The app's brief: PRODUCT.md. Ghost Code (or any coding agent) reads it at the start of every task.
 export function brief(p: Pick): string {
   const { idea, genre, style } = p;
@@ -74,8 +87,7 @@ ${list(idea.data)}
 Kept on the device first (localStorage or IndexedDB). No account is needed to start. Export and delete are always available.
 
 ## Look and feel
-Style: **${style.name}** (\`${style.id}\`): ${style.mood}
-Fonts: ${fontName(style.font.body)} for text, ${fontName(style.font.display)} for headings. Light and dark modes both included.
+${lookLines(style).join("\n")}
 The colours live in \`src/styles/tokens.css\` (written by \`npm run pick\`); \`tests/design.test.ts\` checks they read clearly.
 
 ## Done means
@@ -90,6 +102,9 @@ The colours live in \`src/styles/tokens.css\` (written by \`npm run pick\`); \`t
 - Accounts and sync between devices
 - Payments
 - Notifications from a server
+
+## Promises (never break these)
+${PROMISES}
 
 Made with the Ghost App Kit. Pick again: \`${command(p)}\`
 `;
@@ -108,3 +123,40 @@ export const buildPrompt = (p: Pick) => `Read PRODUCT.md, DESIGN.md and AGENTS.m
 Keep the kit's components (Button, Sheet, Toast, EmptyState) and the tokens in src/styles/tokens.css; don't add colours outside them.
 Start with the home screen and its main action (“${p.idea.main}”), then the other screens. Keep data on the device.
 Write a test first for each piece of logic, then make it pass. Run \`npm test\` and \`npm run build\`, and tell me in plain words what works and what you couldn't check.`;
+
+// The brief of a project that starts from a ready template (`npm run new`).
+export function templateBrief(t: Template, name: string, style: Style): string {
+  const keeps = { website: "Nothing about visitors. A contact form sends only what the person typed, when they press the button.", app: "What the person adds, on their own device (localStorage). Settings has “Save a copy” and “Delete everything”.", game: "The best score and the sound setting, on the device." }[t.kind];
+  return `# ${name}
+
+${t.oneLine}
+
+Kind: ${t.kind} · Started from: \`${t.id}\` · Style: ${style.name}
+
+## Who it's for
+${t.use}. Write here who will use yours, and what they come to do.
+
+## The one thing it does best
+**${t.main}.** It is the main button and always easy to reach. Everything else is secondary.
+
+## Parts
+${t.parts.map((x) => `- ${x}`).join("\n")}
+
+## What it keeps
+${keeps}
+
+## Look and feel
+${lookLines(style).join("\n")}
+How it moves comes from the style too (MOTION.md).
+
+## Make it yours
+- [ ] Replace the sample words, prices and pictures in \`src/app/index.tsx\` (${t.edit}).
+- [ ] ${t.kind === "website" ? "Put your real email, phone and links in." : t.kind === "game" ? "Play it on a phone and change one number at a time." : "Use it for a day and note what is in the way."}
+- [ ] Set \`showKit: false\` in \`src/app.config.ts\` before you ship.
+
+## Promises (never break these)
+${PROMISES}
+
+Made with the Ghost App Kit: \`npm run new -- --template ${t.id} --style ${style.id}\`
+`;
+}

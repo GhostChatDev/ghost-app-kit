@@ -1,0 +1,95 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Button, Field } from "#src/components/index.ts";
+import { Go } from "#src/lib/site.tsx";
+import { APP } from "#src/app.config.ts";
+import { DrawTick, Reveal } from "#src/motion/index.tsx";
+import { letter, problems, type Letter } from "./letter.ts";
+
+// The sections a website is made of. Each takes your words and pictures; order and tone make the page your own.
+type Link = readonly [text: string, to: string];
+export type Tone = "plain" | "soft" | "sage" | "main" | "ink";
+
+export function Site({ name, links, action, foot, children }: { name: string; links: readonly Link[]; action?: Link; foot: ReactNode; children: ReactNode }) {
+  return (
+    <div className="site">
+      <a className="skip" href="#content" onClick={(e) => (e.preventDefault(), document.getElementById("content")?.focus())}>Skip to the content</a>
+      <header className="site-nav">
+        <Go className="wordmark" to="/">{name}</Go>
+        <nav aria-label="Main">{links.map(([t, to], i) => <Go key={i} to={to}>{t}</Go>)}</nav>
+        {action ? <Go className="btn btn-primary" to={action[1]}>{action[0]}</Go> : null}
+      </header>
+      <main id="content" tabIndex={-1}>{children}</main>
+      <footer className="site-foot"><div>{foot}</div>{APP.showKit ? <p><a href="#/kit">Open the kit</a></p> : null}</footer>
+    </div>
+  );
+}
+
+// The first screen. split: words beside the picture. poster: words over it. type: only words, very large. under: picture below.
+export function Hero({ title, text, actions = [], art, layout = "split", tone = "plain", children }: { title: ReactNode; text: ReactNode; actions?: readonly Link[]; art?: ReactNode; layout?: "split" | "poster" | "type" | "under"; tone?: Tone; children?: ReactNode }) {
+  return (
+    <section className={`hero hero-${layout} tone-${tone}`}>
+      <div className="hero-words">
+        <h1 className="enter">{title}</h1>
+        <p className="enter" style={{ animationDelay: "90ms" }}>{text}</p>
+        {actions.length ? <div className="hero-do enter" style={{ animationDelay: "180ms" }}>{actions.map(([t, to], n) => <Go key={n} className={`btn ${n ? "btn-quiet" : "btn-primary"}`} to={to}>{t}</Go>)}</div> : null}
+        {children}
+      </div>
+      {art ? <div className="hero-art">{art}</div> : null}
+    </section>
+  );
+}
+
+// A full-width band with an optional heading. `id` is what #links jump to.
+export const Band = ({ id, title, text, tone = "plain", wide = false, children }: { id?: string; title?: string; text?: ReactNode; tone?: Tone; wide?: boolean; children: ReactNode }) => (
+  <section id={id} tabIndex={id ? -1 : undefined} className={`band tone-${tone}${wide ? " band-wide" : ""}`}>
+    {title ? <Reveal className="band-head"><h2>{title}</h2>{text ? <p>{text}</p> : null}</Reveal> : null}
+    {children}
+  </section>
+);
+
+export const Grid = ({ children, min = 260 }: { children: ReactNode; min?: number }) => <div className="grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}px), 1fr))` }}>{children}</div>;
+
+// Name on the left, price on the right: a menu, a price list, opening hours.
+export const PriceList = ({ title, items }: { title?: string; items: readonly (readonly [name: string, price: string, note?: string])[] }) => (
+  <div className="prices">{title ? <h3>{title}</h3> : null}<dl>{items.map(([n, p, note], i) => <div key={i}><dt>{n}{note ? <small>{note}</small> : null}</dt><dd>{p}</dd></div>)}</dl></div>
+);
+
+export const Steps = ({ items }: { items: readonly (readonly [title: string, text: string])[] }) => <ol className="steps-row">{items.map(([t, x], i) => <Reveal key={i} as="li" i={i}><h3>{t}</h3><p>{x}</p></Reveal>)}</ol>;
+
+export const Plan = ({ name, price, per, points, to, best = false }: { name: string; price: string; per: string; points: readonly string[]; to: string; best?: boolean }) => (
+  <article className={`card plan${best ? " is-best" : ""}`}><h3>{name}</h3><p className="plan-price"><strong>{price}</strong> {per}</p><ul>{points.map((x, i) => <li key={i}>{x}</li>)}</ul><Go className={`btn ${best ? "btn-primary" : "btn-quiet"}`} to={to}>Choose {name}</Go></article>
+);
+
+// A contact form that never pretends. With `sendTo` (your form service's address) it sends; with only `email` it opens the
+// person's own email app with the letter written. If sending fails, what they typed stays and it says what to do.
+export function Contact({ email, sendTo, about, button = "Send" }: { email: string; sendTo?: string; about: string; button?: string }) {
+  const [l, setL] = useState<Letter>({ name: "", email: "", message: "" });
+  const [state, setState] = useState<"write" | "sending" | "sent" | "failed" | "opened">("write");
+  const [wrong, setWrong] = useState<Partial<Letter>>({});
+  const set = (k: keyof Letter) => (e: { target: { value: string } }) => setL({ ...l, [k]: e.target.value });
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const bad = problems(l);
+    setWrong(bad);
+    if (Object.keys(bad).length) return;
+    if (!sendTo) return (location.href = letter(email, about, l)), setState("opened");
+    setState("sending");
+    try {
+      const r = await fetch(sendTo, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ about, ...l }) });
+      setState(r.ok ? "sent" : "failed");
+    } catch {
+      setState("failed");
+    }
+  };
+  if (state === "sent") return <div className="empty" role="status"><DrawTick /><h3>Thank you, it's sent</h3><p>We'll answer at {l.email}.</p></div>;
+  return (
+    <form className="contact card" onSubmit={send} noValidate>
+      <Field label="Your name" autoComplete="name" value={l.name} onChange={set("name")} error={wrong.name} />
+      <Field label="Your email" type="email" autoComplete="email" value={l.email} onChange={set("email")} error={wrong.email} />
+      <Field as="textarea" label="Your message" rows={4} value={l.message} onChange={set("message")} error={wrong.message} />
+      <Button kind="primary" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending" : button}</Button>
+      {state === "failed" ? <p role="alert">It didn't send. Try again, or write to {email}.</p> : null}
+      {state === "opened" ? <p role="status">Your email app should have opened with the message. If it didn't, write to {email}.</p> : null}
+    </form>
+  );
+}
