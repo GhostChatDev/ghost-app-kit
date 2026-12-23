@@ -3,6 +3,7 @@
 // random. The same seed always gives the same pick, so a pick can be shared and repeated.
 import { AUDIENCES, GENRES, TWISTS, type Genre, type Idea } from "./genres.ts";
 import { STYLES, fontName, type Style } from "./styles.ts";
+import type { Template } from "./templates.ts";
 
 export type Choice = { genre?: string; idea?: string; style?: string; twist?: number; audience?: number; seed?: number };
 export type Pick = { genre: Genre; idea: Idea; style: Style; twist: string; audience: string; seed: number; ids: Required<Omit<Choice, "seed">> };
@@ -122,3 +123,40 @@ export const buildPrompt = (p: Pick) => `Read PRODUCT.md, DESIGN.md and AGENTS.m
 Keep the kit's components (Button, Sheet, Toast, EmptyState) and the tokens in src/styles/tokens.css; don't add colours outside them.
 Start with the home screen and its main action (“${p.idea.main}”), then the other screens. Keep data on the device.
 Write a test first for each piece of logic, then make it pass. Run \`npm test\` and \`npm run build\`, and tell me in plain words what works and what you couldn't check.`;
+
+// The brief of a project that starts from a ready template (`npm run new`).
+export function templateBrief(t: Template, name: string, style: Style): string {
+  const keeps = { website: "Nothing about visitors. A contact form sends only what the person typed, when they press the button.", app: "What the person adds, on their own device (localStorage). Settings has “Save a copy” and “Delete everything”.", game: "The best score and the sound setting, on the device." }[t.kind];
+  return `# ${name}
+
+${t.oneLine}
+
+Kind: ${t.kind} · Started from: \`${t.id}\` · Style: ${style.name}
+
+## Who it's for
+${t.use}. Write here who will use yours, and what they come to do.
+
+## The one thing it does best
+**${t.main}.** It is the main button and always easy to reach. Everything else is secondary.
+
+## Parts
+${t.parts.map((x) => `- ${x}`).join("\n")}
+
+## What it keeps
+${keeps}
+
+## Look and feel
+${lookLines(style).join("\n")}
+How it moves comes from the style too (MOTION.md).
+
+## Make it yours
+- [ ] Replace the sample words, prices and pictures in \`src/app/index.tsx\` (${t.edit}).
+- [ ] ${t.kind === "website" ? "Put your real email, phone and links in." : t.kind === "game" ? "Play it on a phone and change one number at a time." : "Use it for a day and note what is in the way."}
+- [ ] Set \`showKit: false\` in \`src/app.config.ts\` before you ship.
+
+## Promises (never break these)
+${PROMISES}
+
+Made with the Ghost App Kit: \`npm run new -- --template ${t.id} --style ${style.id}\`
+`;
+}
