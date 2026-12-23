@@ -1,6 +1,6 @@
 # The templates
 
-21 finished projects. Everything in them works. Try one: `npm run dev`, then `/#/kit`. Start one:
+27 finished projects. Everything in them works. Try one: `npm run dev`, then `/#/kit`. Start one:
 
 ```bash
 npm run new -- --template cafe --name "My Café" --style warm
@@ -98,6 +98,39 @@ It copies the template into `src/app/`, which is yours to change, and writes the
 - **Change first:** Each entry in DOCS is a page
 - **In the picture:** Clean Minimal (`clean`)
 
+### Olive Yard (`restaurant`)
+
+<img src="src/kit/shots/restaurant.webp" alt="Olive Yard" width="480">
+
+**For:** A restaurant that takes bookings. Plates to share, cooked over a fire.
+
+- **Has:** First screen, Menu, Find us, Table request
+- **Main action:** Ask for a table
+- **Change first:** MENU is in index.tsx, opening times in logic.ts
+- **In the picture:** Luxe Mono (`luxe`)
+
+### Key & Porch (`homes`)
+
+<img src="src/kit/shots/homes.webp" alt="Key & Porch" width="480">
+
+**For:** Real estate, holiday homes, cars. Homes to buy and to rent, with every price in plain sight.
+
+- **Has:** Search with filters, A page for each home, Selling
+- **Main action:** Ask for a visit
+- **Change first:** Add a home to homes.ts and its page appears
+- **In the picture:** Fresh Ocean (`ocean`)
+
+### Iron & Oak (`gym`)
+
+<img src="src/kit/shots/gym.webp" alt="Iron & Oak" width="480">
+
+**For:** A gym, dance or yoga studio. Small classes, good coaches and no mirrors to be afraid of.
+
+- **Has:** The week's classes, Prices, First visit
+- **Main action:** First visit
+- **Change first:** CLASSES holds the week
+- **In the picture:** Bold Brutalist (`bold`)
+
 ## Apps
 
 ### Lists (`lists`)
@@ -187,6 +220,39 @@ It copies the template into `src/app/`, which is yours to change, and writes the
 - **Main action:** Add a task
 - **Change first:** late() finds what was left behind
 - **In the picture:** Soft Glass (`glass`)
+
+### Fair Hour (`booking`)
+
+<img src="src/kit/shots/booking.webp" alt="Fair Hour" width="480">
+
+**For:** A salon, coach, repair shop or practice. An appointment book that never gives a time twice.
+
+- **Has:** Welcome steps, Calendar, Services, Opening hours, Reminders
+- **Main action:** Book someone in
+- **Change first:** START holds the first services and hours
+- **In the picture:** Playful Pastel (`pastel`)
+
+### Clear Numbers (`dashboard`)
+
+<img src="src/kit/shots/dashboard.webp" alt="Clear Numbers" width="480">
+
+**For:** Sales, hours, distance, anything you count. Your own numbers, and how they're going.
+
+- **Has:** Overview, Charts, All numbers, Spreadsheet import
+- **Main action:** Add a number
+- **Change first:** readCsv() reads the spreadsheet
+- **In the picture:** Pro Dashboard (`pro`)
+
+### Round Table (`chat`)
+
+<img src="src/kit/shots/chat.webp" alt="Round Table" width="480">
+
+**For:** A family, a team or a club. Private rooms for people who have the invite.
+
+- **Has:** Rooms, A conversation, Invites
+- **Main action:** Send
+- **Change first:** Real rooms need supabase/chat.sql
+- **In the picture:** Earthy Calm (`nature`)
 
 ## Games
 

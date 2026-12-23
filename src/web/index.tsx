@@ -65,11 +65,26 @@ export const Plan = ({ name, price, per, points, to, best = false }: { name: str
   <article className={`card plan${best ? " is-best" : ""}`}><h3>{name}</h3><p className="plan-price"><strong>{price}</strong> {per}</p><ul>{points.map((x, i) => <li key={i}>{x}</li>)}</ul><Go className={`btn ${best ? "btn-primary" : "btn-quiet"}`} to={to}>Choose {name}</Go></article>
 );
 
-// A contact form that never pretends. Connected (ONLINE.md) or with `sendTo` it sends; otherwise it opens the
+// Sending a form without pretending. Connected (ONLINE.md) or with `sendTo` it sends; otherwise it opens the
 // person's own email app with the letter written. If sending fails, what they typed stays and it says what to do.
+export function useLetter(email: string, about: string, sendTo?: string) {
+  const [state, setState] = useState<"write" | "sending" | "sent" | "failed" | "opened">("write");
+  const post = async (l: Letter, trap = "") => {
+    if (trap) return setState("failed"); // only a machine fills in what nobody can see
+    setState("sending");
+    const r = await sendIt(l, about, { ...ONLINE, form: sendTo || ONLINE.form });
+    if (r === "none") location.href = letter(email, about, l);
+    setState(r === "none" ? "opened" : r);
+  };
+  return { state, post };
+}
+export const LetterState = ({ state, email }: { state: string; email: string }) => (state === "failed" ? <p role="alert">It didn't send. Try again, or write to {email}.</p> : state === "opened" ? <p role="status">Your email app should have opened with the message. If it didn't, write to {email}.</p> : null);
+export const Sent = ({ email }: { email: string }) => <div className="empty" role="status"><DrawTick /><h3>Thank you, it's sent</h3><p>We'll answer at {email}.</p></div>;
+
+// The contact form: a name, an email and a message.
 export function Contact({ email, sendTo, about, button = "Send" }: { email: string; sendTo?: string; about: string; button?: string }) {
   const [l, setL] = useState<Letter>({ name: "", email: "", message: "" });
-  const [state, setState] = useState<"write" | "sending" | "sent" | "failed" | "opened">("write");
+  const { state, post } = useLetter(email, about, sendTo);
   const [wrong, setWrong] = useState<Partial<Letter>>({});
   const [trap, setTrap] = useState("");
   const set = (k: keyof Letter) => (e: { target: { value: string } }) => setL({ ...l, [k]: e.target.value });
@@ -77,14 +92,9 @@ export function Contact({ email, sendTo, about, button = "Send" }: { email: stri
     e.preventDefault();
     const bad = problems(l);
     setWrong(bad);
-    if (Object.keys(bad).length) return;
-    if (trap) return setState("failed"); // only a machine fills in what nobody can see
-    setState("sending");
-    const r = await sendIt(l, about, { ...ONLINE, form: sendTo || ONLINE.form });
-    if (r === "none") location.href = letter(email, about, l);
-    setState(r === "none" ? "opened" : r);
+    if (!Object.keys(bad).length) await post(l, trap);
   };
-  if (state === "sent") return <div className="empty" role="status"><DrawTick /><h3>Thank you, it's sent</h3><p>We'll answer at {l.email}.</p></div>;
+  if (state === "sent") return <Sent email={l.email} />;
   return (
     <form className="contact card" onSubmit={send} noValidate>
       <Field label="Your name" autoComplete="name" maxLength={200} value={l.name} onChange={set("name")} error={wrong.name} />
@@ -92,8 +102,7 @@ export function Contact({ email, sendTo, about, button = "Send" }: { email: stri
       <Field as="textarea" label="Your message" rows={4} maxLength={5000} value={l.message} onChange={set("message")} error={wrong.message} />
       <input hidden name="website" autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
       <Button kind="primary" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending" : button}</Button>
-      {state === "failed" ? <p role="alert">It didn't send. Try again, or write to {email}.</p> : null}
-      {state === "opened" ? <p role="status">Your email app should have opened with the message. If it didn't, write to {email}.</p> : null}
+      <LetterState state={state} email={email} />
     </form>
   );
 }

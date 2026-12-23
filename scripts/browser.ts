@@ -22,6 +22,8 @@ export async function ready(page: Page) {
 }
 // Fills an app with its example content, so there is something to look at.
 export async function fill(page: Page) {
+  const skip = page.getByRole("button", { name: "Skip", exact: true });
+  if (await skip.isVisible().catch(() => false)) await skip.click(); // past the welcome steps
   const b = page.getByRole("button", { name: "Try with examples" }).first();
   if (await b.isVisible().catch(() => false)) await b.click();
   await page.waitForTimeout(80);

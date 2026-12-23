@@ -71,6 +71,22 @@ const SCENES = {
     <path d="M200 96C160 66 104 66 56 82v158c48-16 104-14 144 12 40-26 96-28 144-12V82c-48-16-104-16-144 14Z" fill={C.main} /><path d="M200 104C164 78 114 76 70 90v136c44-12 94-10 130 14 36-24 86-26 130-14V90c-44-14-94-12-130 14Z" fill={C.card} /><path d="M200 104c12-9 26-15 42-18v136c-16 3-30 9-42 18Z" {...dim} />
     <path d="M92 118c28-6 56-4 84 8M92 144c28-6 56-4 84 8M92 170c28-6 48-4 64 2" fill="none" stroke={C.edge} strokeWidth="8" strokeLinecap="round" /><circle cx="272" cy="148" r="34" fill={C.pop} /><path d="M292 78v52l13-10 13 10V80Z" fill={C.pop} />
   </>,
+  house: <>
+    <rect width="400" height="300" fill={C.soft} /><circle cx="64" cy="70" r="34" fill={C.pop} /><path d="M0 214c90-30 260-34 400-6v92H0Z" fill={C.sage} /><ellipse cx="206" cy="258" rx="136" ry="12" {...dim} />
+    <rect x="96" y="130" width="200" height="126" fill={C.card} /><path d="M244 130h52v126h-52Z" {...dim} /><path d="M76 136 196 50l120 86Z" fill={C.main} /><rect x="246" y="56" width="24" height="48" fill={C.ink} />
+    <path d="M176 256v-62a22 22 0 0 1 44 0v62Z" fill={C.pop} /><circle cx="210" cy="222" r="3" fill={C.ink} />{[114, 236].map((x) => <g key={x}><rect x={x} y="158" width="44" height="44" rx="4" fill={C.ink} /><path d={`M${x + 22} 158v44M${x} 180h44`} stroke={C.card} strokeWidth="4" /></g>)}
+    <path d="M348 258v-40" stroke={C.ink} strokeWidth="7" /><circle cx="348" cy="190" r="34" fill={C.main} /><path d="M0 270h400v30H0Z" fill={C.ink} />
+  </>,
+  flat: <>
+    <rect width="400" height="300" fill={C.sage} /><circle cx="70" cy="66" r="30" fill={C.pop} /><rect x="24" y="130" width="96" height="140" fill={C.edge} /><rect x="286" y="100" width="90" height="170" fill={C.soft} />
+    <rect x="106" y="36" width="190" height="234" fill={C.main} /><path d="M256 36h40v234h-40Z" {...dim} />{[0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => <rect key={`${r}${c}`} x={126 + c * 56} y={56 + r * 48} width="36" height="28" rx="3" fill={(r + c) % 4 === 1 ? C.pop : C.card} />))}
+    <path d="M176 270v-22a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8v22Z" fill={C.ink} />{[142, 176, 210].map((y) => <rect key={y} x="306" y={y} width="50" height="14" rx="3" fill={C.card} />)}<rect y="268" width="400" height="32" fill={C.ink} />
+  </>,
+  weights: <>
+    <rect width="400" height="300" fill={C.edge} /><circle cx="292" cy="92" r="60" fill={C.soft} /><rect y="226" width="400" height="74" fill={C.sage} /><ellipse cx="150" cy="248" rx="94" ry="12" {...dim} /><ellipse cx="302" cy="250" rx="76" ry="11" {...dim} />
+    <path d="M118 124c-14-60 78-60 64 0" fill="none" stroke={C.ink} strokeWidth="20" strokeLinecap="round" /><path d="M150 108c54 0 82 40 82 78 0 26-14 48-30 60H98c-16-12-30-34-30-60 0-38 28-78 82-78Z" fill={C.main} /><circle cx="150" cy="184" r="30" fill={C.card} /><path d="M186 118c30 14 46 42 46 68 0 26-14 48-30 60h-34c36-30 40-86 18-128Z" {...dim} />
+    <rect x="248" y="206" width="108" height="14" rx="7" fill={C.ink} /><rect x="238" y="178" width="20" height="70" rx="7" fill={C.pop} /><rect x="264" y="188" width="12" height="50" rx="5" fill={C.pop} /><rect x="328" y="188" width="12" height="50" rx="5" fill={C.pop} /><rect x="346" y="178" width="20" height="70" rx="7" fill={C.pop} />
+  </>,
 } satisfies Record<string, ReactNode>;
 
 export type ArtName = keyof typeof SCENES;
