@@ -70,6 +70,8 @@ Connect a [Supabase](https://supabase.com) project and apps get sign in, forgot 
 ## App screens
 Welcome steps, search with filters, a calendar, chat, notices with reminders, photos and charts are ready to use. Try them at `/#/kit/screens`.
 
+![Ready app screens](design/screens/kit-screens.png)
+
 ## Payments
 A **Buy** button with a payment link in the studio, or a basket people pay with a card, both with Stripe. Until you connect it, the shop takes orders by email. The steps: [PAY.md](PAY.md)
 
