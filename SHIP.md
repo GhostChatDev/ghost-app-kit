@@ -18,6 +18,7 @@ npm run build
 npm run check -- --mine
 ```
 
+- [ ] Accounts or forms connected? `npm run online` says **Ready**, and you made an account and sent a form yourself ([ONLINE.md](ONLINE.md))
 - [ ] You used it on a real phone, with one hand
 - [ ] A website that takes names or email addresses says what it does with them. Rules differ by country: ask someone who knows yours.
 

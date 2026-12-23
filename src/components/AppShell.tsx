@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Moon, Settings, Sun, type LucideIcon } from "lucide-react";
+import { Moon, Settings, Sun, UserRound, type LucideIcon } from "lucide-react";
 import { APP } from "../app.config.ts";
 import { currentTheme, setTheme } from "../lib/theme.ts";
 import { changeScreen } from "../motion/index.tsx";
+import { openAccount } from "../online/account.ts";
+import { hasAccounts } from "../online/config.ts";
+import { Account } from "./Account.tsx";
 import { Button } from "./Button.tsx";
 import { Sheet } from "./Sheet.tsx";
 
@@ -33,6 +36,7 @@ export function AppShell<T extends string>({ name, screens, at, onGo, action, sa
           {action}
         </div>
       </header>
+      <Account />
       {!saved ? <p className="banner" role="alert">This browser isn't saving right now (a private window, or it's full). What you add lasts until you close the tab.</p> : null}
       <div className="shell-body">
         {screens.length > 1 ? (
@@ -44,15 +48,16 @@ export function AppShell<T extends string>({ name, screens, at, onGo, action, sa
       </div>
       {settings === "open" ? (
         <Sheet title="Settings" onClose={close}>
+          {hasAccounts ? <Button onClick={() => (close(), openAccount())}><UserRound size={18} aria-hidden="true" /> Account</Button> : null}
           <Button onClick={flip}>{dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />} {dark ? "Use light mode" : "Use dark mode"}</Button>
           <Button onClick={copy}>Save a copy of my data</Button>
           <Button kind="danger" onClick={() => setSettings("delete")}>Delete everything</Button>
-          <p className="muted">{name} keeps everything on this device. {APP.showKit ? <a href="#/kit">Open the kit</a> : null}</p>
+          <p className="muted">{hasAccounts ? `${name} keeps everything on this device, and in your account when you are signed in.` : `${name} keeps everything on this device.`} {APP.showKit ? <a href="#/kit">Open the kit</a> : null}</p>
         </Sheet>
       ) : null}
       {settings === "delete" ? (
         <Sheet title="Delete everything?" onClose={close} actions={<><Button onClick={close}>Keep it</Button><Button kind="danger" onClick={() => (onDelete(), close())}>Delete everything</Button></>}>
-          <p>All you've added to {name} on this device will be gone. This can't be undone, so save a copy first if you might want it.</p>
+          <p>All you've added to {name} on this device{hasAccounts ? ", and in your account if you're signed in," : ""} will be gone. This can't be undone, so save a copy first if you might want it.</p>
         </Sheet>
       ) : null}
     </div>

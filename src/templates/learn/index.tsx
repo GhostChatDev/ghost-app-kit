@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Layers, Plus, X, Zap } from "lucide-react";
 import { AppShell, Badge, Button, EmptyState, Field, Row, Stat, useToast } from "#src/components/index.ts";
 import { addDays, today } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import * as C from "./logic.ts";
 
 // Flash cards that come back just before you'd forget them.
@@ -11,7 +12,7 @@ const SCREENS = [{ id: "ask", name: "Practise", icon: Zap }, { id: "cards", name
 const WORDS = [["la lluvia", "the rain"], ["despacio", "slowly"], ["la llave", "the key"], ["todavía", "still, yet"], ["cerca", "near"]];
 
 export default function Learn() {
-  const { value: cs, set, saved } = useStored("learn:v1", C.revive);
+  const { value: cs, set, saved } = useSaved("learn:v1", C.revive);
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("ask");
   const [up, setUp] = useState(false);
   const [f, setF] = useState({ front: "", back: "" });

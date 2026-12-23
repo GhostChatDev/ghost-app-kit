@@ -8,7 +8,7 @@ A website made in the studio (`/#/studio`) is `src/app/site.json`; change that f
 changed by hand, the studio won't save over it any more: tell the person before you do that. Shared parts are in `src/components`, `src/web` (websites), `src/game` (games) and `src/motion`.
 
 **Skills:** `skills/<name>/SKILL.md` holds the steps for each kind of work. Read the one that fits before you start:
-start, build-website, build-app, build-game, motion, new-style, write-words, pictures, accessibility, speed, seo, ship, review.
+start, build-website, build-app, build-game, motion, new-style, online, write-words, pictures, accessibility, speed, seo, ship, review.
 
 1. **Small changes.** One change does one thing. Keep it under 400 lines of code (tests don't count).
 2. **Tests first.** Write the test, see it fail, then make it pass. Never weaken or delete a test to get green.

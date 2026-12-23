@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { ChartColumn, Plus, SlidersHorizontal, Wallet, X } from "lucide-react";
 import { AppShell, Bars, Button, EmptyState, Field, Meter, Row, Sheet, Stat, useToast } from "#src/components/index.ts";
 import { addDays, show, today } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import { CountUp } from "#src/motion/index.tsx";
 import * as B from "./logic.ts";
 
@@ -11,7 +12,7 @@ const NAME = "Simple Budget";
 const SCREENS = [{ id: "month", name: "This month", icon: Wallet }, { id: "days", name: "All spending", icon: ChartColumn }, { id: "limits", name: "Limits", icon: SlidersHorizontal }] as const;
 
 export default function Budget() {
-  const { value: s, set, saved } = useStored("budget:v1", B.revive);
+  const { value: s, set, saved } = useSaved("budget:v1", B.revive);
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("month");
   const [adding, setAdding] = useState(false);
   const { say, toast } = useToast();

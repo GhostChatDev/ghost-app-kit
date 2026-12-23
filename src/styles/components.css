@@ -99,3 +99,5 @@ textarea.input { padding: 10px 14px; min-height: 96px; resize: vertical; }
 @media (max-width: 480px) { .box-pad { padding: var(--space-md); } }
 .meter { height: 8px; border-radius: 99px; background: var(--surface-raised); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width var(--calm) var(--ease); }
+.form { display: grid; gap: var(--space-md); } .form p { margin: 0; overflow-wrap: anywhere; } .is-wrong { color: var(--danger); font-weight: 600; }
+.form-page:focus { outline: none; } .kit-steps { max-width: 60ch; }

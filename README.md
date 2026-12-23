@@ -60,6 +60,9 @@ npm run new -- --from my-site.json
 
 The studio makes websites of one page. Apps, games, blogs and websites with many pages start with `npm run new -- --template`.
 
+## Accounts, data online and forms
+Connect a [Supabase](https://supabase.com) project and all 8 apps get sign in, forgot password and the same data on every device, and contact forms really send. Without it, everything keeps working on the device. The steps: [ONLINE.md](ONLINE.md). Try the screens at `/#/kit/online`.
+
 ## Build it with Ghost Code
 Connect your new repository and say what you want:
 
@@ -108,6 +111,7 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 |---|---|
 | `src/app/` | **Your project** |
 | `src/templates/` | The 21 templates |
+| `src/online/`, `supabase/` | Accounts, saved data and forms, and the database rules |
 | `src/studio/` | The website studio |
 | `src/web/`, `src/game/`, `src/components/`, `src/motion/` | Website sections, the game kit, app parts, movement |
 | `src/catalog/` | The styles, ideas and the list of templates |
@@ -119,6 +123,7 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 | [TOOLS.md](TOOLS.md) | Every tool and command, and what to add when you need more |
 | [DESIGN.md](DESIGN.md), [STYLES.md](STYLES.md), [MOTION.md](MOTION.md) | The look, the colours, the movement |
 | [AGENTS.md](AGENTS.md), [PRODUCT.md](PRODUCT.md) | The rules, and what you are making |
+| [ONLINE.md](ONLINE.md) | Accounts, data on every device, forms that send |
 | [SHIP.md](SHIP.md) | Going online, and on phones |
 
 ## Before you ship
@@ -145,7 +150,7 @@ The finished files are in `dist/`. The first time, `check` needs its browser: `n
 - Apps keep data on the device, with Undo, "Save a copy" and "Delete everything".
 - Games work with keys, fingers and a gamepad (canvas games), with pause, sound and a best score.
 - Works with a keyboard, and stays still for people who ask for less motion.
-- Calls no other site.
+- Calls no other site, except the service you connect yourself.
 
 ## Keys and secrets
 Never put an API key in the code. Put it in your host's settings, or in `.env.local` on your own computer (git ignores it). Names only go in `.env.example`. `npm test` fails if a key is found.

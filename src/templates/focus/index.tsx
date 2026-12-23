@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChartColumn, Pause, Play, RotateCcw, Timer as TimerIcon } from "lucide-react";
 import { AppShell, Bars, Button, Choice, EmptyState, Field, Ring, Row, useToast } from "#src/components/index.ts";
 import { show, today, weekOf } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import { chime } from "#src/game/sound.ts";
 import { burst } from "#src/motion/index.tsx";
 import * as F from "./logic.ts";
@@ -12,7 +13,7 @@ const NAME = "One Thing";
 const SCREENS = [{ id: "timer", name: "Timer", icon: TimerIcon }, { id: "week", name: "This week", icon: ChartColumn }] as const;
 
 export default function Focus() {
-  const { value: xs, set, saved } = useStored("focus:v1", F.revive);
+  const { value: xs, set, saved } = useSaved("focus:v1", F.revive);
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("timer");
   const [t, setT] = useState<F.Timer>({ kind: "ready", minutes: 25 });
   const [what, setWhat] = useState("");
