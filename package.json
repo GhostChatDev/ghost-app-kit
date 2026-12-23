@@ -16,6 +16,7 @@
     "check": "node --experimental-strip-types --no-warnings scripts/check.ts",
     "shots": "node --experimental-strip-types --no-warnings scripts/shots.ts",
     "doctor": "node --experimental-strip-types --no-warnings scripts/doctor.ts",
+    "online": "node --experimental-strip-types --no-warnings scripts/online.ts",
     "templates": "node --experimental-strip-types --no-warnings scripts/templates-md.ts"
   },
   "dependencies": {
@@ -31,11 +32,13 @@
     "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
