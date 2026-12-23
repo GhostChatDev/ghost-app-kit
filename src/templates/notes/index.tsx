@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowLeft, NotebookPen, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import { AppShell, Badge, Button, EmptyState, Field, Row, useToast } from "#src/components/index.ts";
 import { dayOf, show } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import { changeScreen } from "#src/motion/index.tsx";
 import * as N from "./logic.ts";
 
@@ -11,7 +12,7 @@ const NAME = "Quick Notes";
 const SCREENS = [{ id: "all", name: "Notes", icon: NotebookPen }] as const;
 
 export default function Notes() {
-  const { value: ns, set, saved } = useStored("notes:v1", N.revive);
+  const { value: ns, set, saved } = useSaved("notes:v1", N.revive);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const { say, toast } = useToast();

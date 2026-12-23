@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, Check, Plus, Sprout, Trash2 } from "lucide-react";
 import { AppShell, Badge, Button, EmptyState, Field, Meter, Sheet, useToast } from "#src/components/index.ts";
 import { addDays, show, today, weekOf } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import { burst } from "#src/motion/index.tsx";
 import * as H from "./logic.ts";
 
@@ -12,7 +13,7 @@ const SCREENS = [{ id: "today", name: "Today", icon: Sprout }, { id: "week", nam
 const before = (d: string) => addDays(d, -1);
 
 export default function Habits() {
-  const { value: hs, set, saved } = useStored("habits:v1", H.revive);
+  const { value: hs, set, saved } = useSaved("habits:v1", H.revive);
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("today");
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");

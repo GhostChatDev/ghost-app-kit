@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, Check, Inbox, Plus, X } from "lucide-react";
 import { AppShell, Button, EmptyState, Field, useToast } from "#src/components/index.ts";
 import { addDays, show, today, weekOf } from "#src/lib/dates.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import * as P from "./logic.ts";
 
 // Seven days and a place for later. Every task can change its day with one choice, no dragging needed.
@@ -10,7 +11,7 @@ const NAME = "Week Plan";
 const SCREENS = [{ id: "week", name: "This week", icon: CalendarDays }, { id: "someday", name: "Someday", icon: Inbox }] as const;
 
 export default function Planner() {
-  const { value: ts, set, saved } = useStored("planner:v1", P.revive);
+  const { value: ts, set, saved } = useSaved("planner:v1", P.revive);
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("week");
   const now = today();
   const [f, setF] = useState({ text: "", day: now });

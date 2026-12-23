@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, CookingPot, Plus, Trash2 } from "lucide-react";
 import { AppShell, Button, EmptyState, Field, Meter, Row, Sheet, Stepper, useToast } from "#src/components/index.ts";
-import { newId, useStored } from "#src/lib/stored.ts";
+import { newId } from "#src/lib/stored.ts";
+import { useSaved } from "#src/online/account.ts";
 import { changeScreen } from "#src/motion/index.tsx";
 import * as R from "./logic.ts";
 
@@ -12,7 +13,7 @@ const SOUP: R.Recipe = { id: "soup", name: "Lemon and white bean soup", serves: 
 const EGGS: R.Recipe = { id: "eggs", name: "Eggs in tomatoes", serves: 2, things: ["400 g tomatoes", "4 eggs", "1 onion", "1/2 tsp chilli"], steps: ["Fry the onion until it's gold.", "Add tomatoes and chilli, and cook until thick.", "Make four hollows, break in the eggs, and put a lid on for five minutes."] };
 
 export default function Recipes() {
-  const { value: rs, set, saved } = useStored("recipes:v1", R.revive);
+  const { value: rs, set, saved } = useSaved("recipes:v1", R.revive);
   const [open, setOpen] = useState<string | null>(null);
   const [people, setPeople] = useState(4);
   const [step, setStep] = useState<number | null>(null);

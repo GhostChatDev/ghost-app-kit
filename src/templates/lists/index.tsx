@@ -1,26 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Check, Moon, Palette, Pencil, Plus, Search, Sun, Trash2, X } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { Check, Moon, Palette, Pencil, Plus, Search, Sun, Trash2, UserRound, X } from "lucide-react";
 import { APP } from "#src/app.config.ts";
 import { Button } from "#src/components/Button.tsx";
 import { EmptyState } from "#src/components/EmptyState.tsx";
 import { Sheet } from "#src/components/Sheet.tsx";
 import { Toast } from "#src/components/Toast.tsx";
 import * as L from "./logic.ts";
-import { load, save } from "./store.ts";
+import { Account } from "#src/components/Account.tsx";
+import { hasAccounts } from "#src/online/config.ts";
+import { openAccount, useSaved } from "#src/online/account.ts";
 import { currentTheme, setTheme, type Theme } from "#src/lib/theme.ts";
 
 type Ask = { kind: "new" } | { kind: "rename"; id: string; name: string } | { kind: "delete"; id: string; name: string };
 type Note = { text: string; undo?: L.State };
 
 export default function Lists() {
-  const [state, setState] = useState<L.State>(load);
-  const [saved, setSaved] = useState(true);
+  const { value: state, set: setState, saved } = useSaved("app:lists", L.revive);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [query, setQuery] = useState<string | null>(null);
   const [theme, setThemeState] = useState<Theme>(currentTheme);
 
-  useEffect(() => setSaved(save(state)), [state]);
   const open = state.lists.find((l) => l.id === state.open) ?? null;
   // A change that removes something can be undone from the toast.
   const change = (next: L.State, text?: string) => {
@@ -47,6 +47,7 @@ export default function Lists() {
           <Button kind="ghost" icon aria-label="Search" aria-pressed={query !== null} onClick={() => setQuery((q) => (q === null ? "" : null))}>
             <Search size={20} aria-hidden="true" />
           </Button>
+          {hasAccounts ? <Button kind="ghost" icon aria-label="Account" onClick={openAccount}><UserRound size={20} aria-hidden="true" /></Button> : null}
           {APP.showKit ? (
             <a className="btn btn-ghost btn-icon" href="#/kit" aria-label="Open the kit: styles and app ideas" title="Styles and app ideas">
               <Palette size={20} aria-hidden="true" />
@@ -61,6 +62,7 @@ export default function Lists() {
         </div>
       </header>
 
+      <Account />
       {!saved ? <p className="banner" role="alert">This browser isn't saving right now (a private window, or it's full). Your lists last until you close the tab.</p> : null}
 
       {query !== null ? (
@@ -98,7 +100,7 @@ export default function Lists() {
           {query !== null && query.trim() ? (
             <SearchResults hits={hits} query={query} onOpen={(id) => (setState({ ...state, open: id }), setQuery(null))} />
           ) : !open ? (
-            <EmptyState title="Make your first list" text="Shopping, packing, things to do this week. Everything stays on this device." action={<div className="do"><Button kind="primary" onClick={() => setAsk({ kind: "new" })}>New list</Button><Button onClick={() => setState(L.examples())}>Try with examples</Button></div>} />
+            <EmptyState title="Make your first list" text={`Shopping, packing, things to do this week. ${hasAccounts ? "Sign in to have them on all your devices." : "Everything stays on this device."}`} action={<div className="do"><Button kind="primary" onClick={() => setAsk({ kind: "new" })}>New list</Button><Button onClick={() => setState(L.examples())}>Try with examples</Button></div>} />
           ) : (
             <ListView
               list={open}
