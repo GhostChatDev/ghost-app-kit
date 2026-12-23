@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Check, Moon, Palette, Pencil, Plus, Search, Sun, Trash2, X } from "lucide-react";
-import { APP } from "./app.config.ts";
-import { Button } from "./components/Button";
-import { EmptyState } from "./components/EmptyState";
-import { Sheet } from "./components/Sheet";
-import { Toast } from "./components/Toast";
-import * as L from "./lib/lists";
-import { load, save } from "./lib/store";
-import { currentTheme, setTheme, type Theme } from "./lib/theme";
+import { APP } from "#src/app.config.ts";
+import { Button } from "#src/components/Button.tsx";
+import { EmptyState } from "#src/components/EmptyState.tsx";
+import { Sheet } from "#src/components/Sheet.tsx";
+import { Toast } from "#src/components/Toast.tsx";
+import * as L from "./logic.ts";
+import { load, save } from "./store.ts";
+import { currentTheme, setTheme, type Theme } from "#src/lib/theme.ts";
 
 type Ask = { kind: "new" } | { kind: "rename"; id: string; name: string } | { kind: "delete"; id: string; name: string };
 type Note = { text: string; undo?: L.State };
 
-export function App() {
+export default function Lists() {
   const [state, setState] = useState<L.State>(load);
   const [saved, setSaved] = useState(true);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -94,10 +94,11 @@ export function App() {
         ) : null}
 
         <main className="panel">
+          <h1 className="visually-hidden">{APP.name}</h1>
           {query !== null && query.trim() ? (
             <SearchResults hits={hits} query={query} onOpen={(id) => (setState({ ...state, open: id }), setQuery(null))} />
           ) : !open ? (
-            <EmptyState title="Make your first list" text="Shopping, packing, things to do this week. Everything stays on this device." action={<Button kind="primary" onClick={() => setAsk({ kind: "new" })}>New list</Button>} />
+            <EmptyState title="Make your first list" text="Shopping, packing, things to do this week. Everything stays on this device." action={<div className="do"><Button kind="primary" onClick={() => setAsk({ kind: "new" })}>New list</Button><Button onClick={() => setState(L.examples())}>Try with examples</Button></div>} />
           ) : (
             <ListView
               list={open}

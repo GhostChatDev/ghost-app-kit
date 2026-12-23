@@ -1,7 +1,7 @@
-// The example app's rules (src/lib/lists.ts). Run: npm test
+// The example app's rules (src/templates/lists/logic.ts). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../src/lib/lists.ts";
+import * as L from "../src/templates/lists/logic.ts";
 
 const withList = () => L.addList(L.empty(), "  Weekend   shopping ", "a");
 
@@ -48,4 +48,11 @@ test("what was saved is read back safely: broken or old data never breaks the ap
   assert.equal(back.lists.length, 1);
   assert.deepEqual(back.lists[0].items, [{ id: "1", text: "x", done: true }]);
   assert.equal(back.open, "a", "a list that no longer exists opens the first one instead");
+});
+
+test("the example lists are real lists: named, filled, one item ticked", () => {
+  const s = L.examples();
+  assert.deepEqual(s.lists.map((l) => [l.name, l.items.length]), [["Weekend bag", 4], ["Shopping", 3]]);
+  assert.equal(s.open, s.lists[0].id);
+  assert.equal(L.progress(s.lists[0]).done, 1);
 });

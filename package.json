@@ -1,16 +1,21 @@
 {
   "name": "ghost-app-kit",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc --noEmit && vite build && node --experimental-strip-types --no-warnings scripts/after-build.ts",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
     "pick": "node --experimental-strip-types --no-warnings scripts/pick.ts",
     "ideas": "node --experimental-strip-types --no-warnings scripts/ideas.ts",
-    "styles": "node --experimental-strip-types --no-warnings scripts/styles-md.ts"
+    "styles": "node --experimental-strip-types --no-warnings scripts/styles-md.ts",
+    "new": "node --experimental-strip-types --no-warnings scripts/new.ts",
+    "icons": "node --experimental-strip-types --no-warnings scripts/icons.ts",
+    "check": "node --experimental-strip-types --no-warnings scripts/check.ts",
+    "shots": "node --experimental-strip-types --no-warnings scripts/shots.ts",
+    "doctor": "node --experimental-strip-types --no-warnings scripts/doctor.ts"
   },
   "dependencies": {
     "@fontsource/archivo-black": "^5.3.1",
@@ -34,7 +39,16 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.6",
     "typescript": "~5.7.2",
     "vite": "^6.1.0"
+  },
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

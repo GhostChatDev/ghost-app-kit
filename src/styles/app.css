@@ -48,8 +48,6 @@
 .muted { color: var(--muted); font-size: 14px; }
 .hint { color: var(--muted); text-align: center; padding: var(--space-lg) 0; }
 
-.meter { height: 8px; border-radius: 99px; background: var(--surface-raised); overflow: hidden; }
-.meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--sage)); transition: width var(--calm) var(--ease); }
 
 .add { display: flex; gap: var(--space-sm); }
 .add .input { flex: 1; min-width: 0; }
