@@ -21,11 +21,22 @@ export function varsOf(s: Style, mode: Mode): Record<string, string> {
   };
 }
 
+// How each kind of style moves: a press, a sheet, something arriving, how far it travels, the curve, and the curve for
+// moments of joy (a tick, a win). Screens use the variables, so a style changes the movement as well as the colours.
+export const MOTIONS = {
+  calm: { fast: 160, calm: 280, enter: 640, rise: 18, ease: "cubic-bezier(0.2, 0.7, 0.2, 1)", spring: "cubic-bezier(0.3, 1.25, 0.5, 1)" },
+  snappy: { fast: 100, calm: 180, enter: 360, rise: 14, ease: "cubic-bezier(0.1, 0.9, 0.2, 1)", spring: "cubic-bezier(0.2, 1.4, 0.4, 1)" },
+  bouncy: { fast: 160, calm: 300, enter: 560, rise: 26, ease: "cubic-bezier(0.25, 1.1, 0.4, 1)", spring: "cubic-bezier(0.3, 1.8, 0.5, 1)" },
+  still: { fast: 60, calm: 100, enter: 160, rise: 0, ease: "steps(4, end)", spring: "steps(3, end)" },
+} as const;
+
 export function shapeOf(s: Style): Record<string, string> {
+  const m = MOTIONS[s.motion];
   return {
     "--font-body": s.font.body, "--font-display": s.font.display, "--display-weight": String(s.font.displayWeight),
     "--display-case": s.font.upper ? "uppercase" : "none", "--display-spacing": s.font.upper ? "0.02em" : "-0.01em",
     "--radius-sm": `${s.radius[0]}px`, "--radius-md": `${s.radius[1]}px`, "--radius-lg": `${s.radius[2]}px`, "--border-w": `${s.border}px`,
+    "--fast": `${m.fast}ms`, "--calm": `${m.calm}ms`, "--enter": `${m.enter}ms`, "--rise": `${m.rise}px`, "--ease": m.ease, "--spring": m.spring,
   };
 }
 

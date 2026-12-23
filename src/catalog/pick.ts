@@ -45,6 +45,18 @@ export function pick(c: Choice = {}): Pick {
 // The command that makes this exact pick again (and writes the files).
 export const command = (p: Pick) => `npm run pick -- --idea ${p.ids.idea} --style ${p.ids.style} --twist ${p.ids.twist} --audience ${p.ids.audience}`;
 
+// Every brief carries these: AGENTS.md rule 9 points to them.
+export const PROMISES = `- Nothing leaves the device unless the person asks.
+- Nothing is deleted without Undo or a question first.
+- If something can't be saved or sent, say so plainly; never pretend.`;
+
+// The two lines about the look, the only part of a brief that a change of style touches.
+export const lookLines = (s: Style) => [`Style: **${s.name}** (\`${s.id}\`): ${s.mood}`, `Fonts: ${fontName(s.font.body)} for text, ${fontName(s.font.display)} for headings. Light and dark modes both included.`];
+export const restyle = (md: string, s: Style) => {
+  const [style, fonts] = lookLines(s);
+  return md.replace(/^Style: \*\*.*$/m, () => style).replace(/^Fonts: .*$/m, () => fonts).replace(/· Style: [^·\n]+(?= ·|$)/m, () => `· Style: ${s.name}`).replace(/(npm run (?:pick|new) -- .*--style )[a-z0-9-]+/, (_, a) => a + s.id);
+};
+
 // The app's brief: PRODUCT.md. Ghost Code (or any coding agent) reads it at the start of every task.
 export function brief(p: Pick): string {
   const { idea, genre, style } = p;
@@ -74,8 +86,7 @@ ${list(idea.data)}
 Kept on the device first (localStorage or IndexedDB). No account is needed to start. Export and delete are always available.
 
 ## Look and feel
-Style: **${style.name}** (\`${style.id}\`): ${style.mood}
-Fonts: ${fontName(style.font.body)} for text, ${fontName(style.font.display)} for headings. Light and dark modes both included.
+${lookLines(style).join("\n")}
 The colours live in \`src/styles/tokens.css\` (written by \`npm run pick\`); \`tests/design.test.ts\` checks they read clearly.
 
 ## Done means
@@ -90,6 +101,9 @@ The colours live in \`src/styles/tokens.css\` (written by \`npm run pick\`); \`t
 - Accounts and sync between devices
 - Payments
 - Notifications from a server
+
+## Promises (never break these)
+${PROMISES}
 
 Made with the Ghost App Kit. Pick again: \`${command(p)}\`
 `;

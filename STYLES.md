@@ -24,7 +24,7 @@ Cream paper, deep teal, coral ticks. Calm and bookish.
 | accent | #E65C4F | #E65C4F | small marks: ticks, dots |
 | accentSoft | #FBE3DF | #3A2422 | soft highlights |
 | soft | #A3C9C4 | #2F5A55 | quiet fills, progress |
-| danger | #C2412F | #F08A7C | delete, errors |
+| danger | #B53A29 | #F08A7C | delete, errors |
 
 ## Clean Minimal (`clean`)
 
@@ -136,7 +136,7 @@ Moss greens, clay and linen, a classic serif. Slow and grounded.
 | surface | #FBFAF6 | #1F2620 | cards, sheets |
 | raised | #E9E4D8 | #283028 | quiet buttons, wells |
 | ink | #26302A | #EEF0E8 | text |
-| muted | #5F6A61 | #ADB5A9 | secondary text |
+| muted | #5C675E | #ADB5A9 | secondary text |
 | border | #D9D3C4 | #38423A | lines |
 | primary | #3F6B4E | #457A58 | the main button |
 | primaryText | #355C42 | #9CC9A9 | primary colour as text, focus ring |
@@ -285,7 +285,7 @@ Sea-glass teals and sandy whites. Fresh, open, outdoorsy.
 | primary | #0E7490 | #0E7490 | the main button |
 | primaryText | #0B6079 | #67D4EA | primary colour as text, focus ring |
 | onPrimary | #FFFFFF | #FFFFFF | label on the main button |
-| accent | #E0703A | #F59263 | small marks: ticks, dots |
+| accent | #D9662F | #F59263 | small marks: ticks, dots |
 | accentSoft | #FDE6D8 | #3A1F12 | soft highlights |
 | soft | #BFE6E8 | #123A44 | quiet fills, progress |
 | danger | #B42318 | #FF907A | delete, errors |

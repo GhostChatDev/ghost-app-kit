@@ -309,18 +309,15 @@ function YourApp(props: {
         <dl>
           <div>
             <dt>Genre</dt>
-            <dd>{p.genre.name}</dd>
-            <span>{again("genre", "genre")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span>
+            <dd>{p.genre.name} <span>{again("genre", "genre")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt>Idea</dt>
-            <dd>{p.idea.name}</dd>
-            <span>{again("idea", "idea")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span>
+            <dd>{p.idea.name} <span>{again("idea", "idea")}<Button kind="ghost" onClick={() => props.go("ideas")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt>Style</dt>
-            <dd>{p.style.name}</dd>
-            <span>{again("style", "style")}<Button kind="ghost" onClick={() => props.go("styles")}>Browse</Button></span>
+            <dd>{p.style.name} <span>{again("style", "style")}<Button kind="ghost" onClick={() => props.go("styles")}>Browse</Button></span></dd>
           </div>
           <div>
             <dt><label htmlFor="pick-twist">Twist</label></dt>

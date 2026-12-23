@@ -7,7 +7,7 @@
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
-.wordmark { font: var(--display-weight, 800) 22px/1 var(--font-display); text-transform: var(--display-case, none); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; padding: 8px 4px; }
+.wordmark { font: var(--display-weight, 800) 22px/1 var(--font-display); text-transform: var(--display-case, none); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; padding: 0 4px; min-height: var(--tap); display: inline-flex; align-items: center; }
 .wordmark span { color: var(--accent); }
 .topbar-actions { display: flex; align-items: center; gap: var(--space-xs); }
 

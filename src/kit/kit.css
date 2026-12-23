@@ -46,7 +46,7 @@
 .chips { display: flex; gap: var(--space-sm); overflow-x: auto; scrollbar-width: none; padding: 2px; }
 @media (min-width: 820px) { .chips { flex-wrap: wrap; overflow: visible; } }
 .chip {
-  flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; border: var(--border-w) solid var(--border); background: var(--surface);
+  flex: none; min-height: var(--tap); padding: 0 14px; border-radius: 99px; border: var(--border-w) solid var(--border); background: var(--surface);
   font-weight: 600; font-size: 14px; transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 .chip:hover { border-color: var(--muted); }
@@ -79,7 +79,7 @@
 .picks dd { margin: 0; font-weight: 600; min-width: 0; }
 .picks dl > div:has(select) { grid-template-columns: 72px minmax(0, 1fr); }
 .picks dl > div > span { display: flex; }
-.picks select { min-height: 40px; }
+.picks select { min-height: var(--tap); }
 .steps ol { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-md); }
 .steps li { padding-left: 4px; }
 .code { display: flex; align-items: center; gap: var(--space-xs); margin: 8px 0; padding: 4px 4px 4px 12px; border-radius: var(--radius-sm); background: var(--surface-raised); border: 1px solid var(--border); }

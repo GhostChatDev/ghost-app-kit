@@ -23,7 +23,7 @@ a.btn { text-decoration: none; }
 .field small { color: var(--muted); font-size: 13px; }
 .input {
   min-height: var(--tap); width: 100%; padding: 0 14px; border-radius: var(--radius-sm);
-  border: var(--border-w, 1px) solid var(--border); background: var(--surface); transition: border-color var(--fast) var(--ease);
+  border: var(--border-w, 1px) solid var(--muted); background: var(--surface); transition: border-color var(--fast) var(--ease);
 }
 .input::placeholder { color: var(--muted); }
 .input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
@@ -56,7 +56,7 @@ a.btn { text-decoration: none; }
   padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--ink); color: var(--bg);
   box-shadow: var(--shadow); animation: rise var(--calm) var(--ease);
 }
-.toast .btn { min-height: 36px; background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
+.toast .btn { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
 
 /* ---- Empty state ---- */
 .empty { display: grid; justify-items: center; text-align: center; gap: var(--space-md); padding: var(--space-xl) var(--space-md); }
