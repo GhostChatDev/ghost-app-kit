@@ -70,7 +70,7 @@ export function Row({ title, note, start, end, onOpen }: { title: ReactNode; not
   const text = <><strong>{title}</strong>{note ? <small>{note}</small> : null}</>;
   return <li className="row">{start}{onOpen ? <button type="button" className="row-text" onClick={onOpen}>{text}</button> : <div className="row-text">{text}</div>}{end}</li>;
 }
-export const Accordion = ({ items }: { items: readonly (readonly [string, ReactNode])[] }) => <div className="accordion">{items.map(([q, a]) => <details key={q} name="faq"><summary>{q}</summary><div>{a}</div></details>)}</div>;
+export const Accordion = ({ items }: { items: readonly (readonly [string, ReactNode])[] }) => <div className="accordion">{items.map(([q, a], i) => <details key={i} name="faq"><summary>{q}</summary><div>{a}</div></details>)}</div>;
 
 // The two states people forget: still loading, and something went wrong.
 export const Waiting = ({ what }: { what: string }) => <div className="waiting" role="status"><span className="visually-hidden">Loading {what}</span><Skeleton w="60%" h={24} /><Skeleton /><Skeleton /><Skeleton w="80%" /></div>;

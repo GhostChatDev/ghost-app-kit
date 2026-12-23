@@ -1,5 +1,5 @@
 // Writes a project's name, words and look into its files. Shared by `npm run pick` and `npm run new`.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { withStyle } from "../src/catalog/css.ts";
 import type { Style } from "../src/catalog/styles.ts";
@@ -11,6 +11,12 @@ export const opts = (args: string[]) => (name: string) => {
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 // A name for under the icon: whole words, 12 letters at most when that's possible.
 export const shortName = (name: string) => name.split(" ").reduce((a, w) => (a && `${a} ${w}`.length > 12 ? a : a ? `${a} ${w}` : w), "").slice(0, 14);
+
+// Is src/app still the starter (or empty)? Then nothing is lost by writing a project there.
+export function isStarter(dir: string): boolean {
+  const app = join(dir, "src/app");
+  return !existsSync(join(app, "index.tsx")) || (readdirSync(app).length === 1 && /^export \{ default \} from "#src\/templates\/lists\/index\.tsx";$/m.test(readFileSync(join(app, "index.tsx"), "utf8")));
+}
 
 export type Project = { name?: string; oneLine?: string; idea?: string; template?: string; style: Style };
 

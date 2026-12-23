@@ -15,7 +15,7 @@ export function Site({ name, links, action, foot, children }: { name: string; li
       <a className="skip" href="#content" onClick={(e) => (e.preventDefault(), document.getElementById("content")?.focus())}>Skip to the content</a>
       <header className="site-nav">
         <Go className="wordmark" to="/">{name}</Go>
-        <nav aria-label="Main">{links.map(([t, to]) => <Go key={to} to={to}>{t}</Go>)}</nav>
+        <nav aria-label="Main">{links.map(([t, to], i) => <Go key={i} to={to}>{t}</Go>)}</nav>
         {action ? <Go className="btn btn-primary" to={action[1]}>{action[0]}</Go> : null}
       </header>
       <main id="content" tabIndex={-1}>{children}</main>
@@ -31,7 +31,7 @@ export function Hero({ title, text, actions = [], art, layout = "split", tone = 
       <div className="hero-words">
         <h1 className="enter">{title}</h1>
         <p className="enter" style={{ animationDelay: "90ms" }}>{text}</p>
-        {actions.length ? <div className="hero-do enter" style={{ animationDelay: "180ms" }}>{actions.map(([t, to], n) => <Go key={to} className={`btn ${n ? "btn-quiet" : "btn-primary"}`} to={to}>{t}</Go>)}</div> : null}
+        {actions.length ? <div className="hero-do enter" style={{ animationDelay: "180ms" }}>{actions.map(([t, to], n) => <Go key={n} className={`btn ${n ? "btn-quiet" : "btn-primary"}`} to={to}>{t}</Go>)}</div> : null}
         {children}
       </div>
       {art ? <div className="hero-art">{art}</div> : null}
@@ -51,13 +51,13 @@ export const Grid = ({ children, min = 260 }: { children: ReactNode; min?: numbe
 
 // Name on the left, price on the right: a menu, a price list, opening hours.
 export const PriceList = ({ title, items }: { title?: string; items: readonly (readonly [name: string, price: string, note?: string])[] }) => (
-  <div className="prices">{title ? <h3>{title}</h3> : null}<dl>{items.map(([n, p, note]) => <div key={n}><dt>{n}{note ? <small>{note}</small> : null}</dt><dd>{p}</dd></div>)}</dl></div>
+  <div className="prices">{title ? <h3>{title}</h3> : null}<dl>{items.map(([n, p, note], i) => <div key={i}><dt>{n}{note ? <small>{note}</small> : null}</dt><dd>{p}</dd></div>)}</dl></div>
 );
 
-export const Steps = ({ items }: { items: readonly (readonly [title: string, text: string])[] }) => <ol className="steps-row">{items.map(([t, x], i) => <Reveal key={t} as="li" i={i}><h3>{t}</h3><p>{x}</p></Reveal>)}</ol>;
+export const Steps = ({ items }: { items: readonly (readonly [title: string, text: string])[] }) => <ol className="steps-row">{items.map(([t, x], i) => <Reveal key={i} as="li" i={i}><h3>{t}</h3><p>{x}</p></Reveal>)}</ol>;
 
 export const Plan = ({ name, price, per, points, to, best = false }: { name: string; price: string; per: string; points: readonly string[]; to: string; best?: boolean }) => (
-  <article className={`card plan${best ? " is-best" : ""}`}><h3>{name}</h3><p className="plan-price"><strong>{price}</strong> {per}</p><ul>{points.map((x) => <li key={x}>{x}</li>)}</ul><Go className={`btn ${best ? "btn-primary" : "btn-quiet"}`} to={to}>Choose {name}</Go></article>
+  <article className={`card plan${best ? " is-best" : ""}`}><h3>{name}</h3><p className="plan-price"><strong>{price}</strong> {per}</p><ul>{points.map((x, i) => <li key={i}>{x}</li>)}</ul><Go className={`btn ${best ? "btn-primary" : "btn-quiet"}`} to={to}>Choose {name}</Go></article>
 );
 
 // A contact form that never pretends. With `sendTo` (your form service's address) it sends; with only `email` it opens the

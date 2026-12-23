@@ -1,16 +1,18 @@
 // npm run new                                        : lists the ready templates
 // npm run new -- --template cafe                     : makes the café website your project
 // npm run new -- --template budget --name "Penny" --style ocean
+// npm run new -- --from my-site.json                 : makes a website from the studio (/#/studio) your project
 // It copies the template into src/app (yours to change), and writes the name, look, icons and PRODUCT.md.
 // If src/app already holds your work it stops; --replace starts over on purpose.
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { templateBrief } from "../src/catalog/pick.ts";
 import { STYLES } from "../src/catalog/styles.ts";
 import { KINDS, TEMPLATES, templateOf } from "../src/catalog/templates.ts";
+import { saveDesign } from "./design.ts";
 import { icons } from "./icons.ts";
-import { opts, writeProject } from "./write.ts";
+import { isStarter, opts, writeProject } from "./write.ts";
 
 const args = process.argv.slice(2);
 const opt = opts(args);
@@ -21,6 +23,15 @@ const id = opt("template") ?? (args[0]?.startsWith("--") ? undefined : args[0]);
 const list = () => KINDS.map(([k, name]) => `${name}\n${TEMPLATES.filter((t) => t.kind === k).map((t) => `  ${t.id.padEnd(10)} ${t.use}`).join("\n")}`).join("\n\n");
 const stop = (text: string) => (console.error(text), process.exit(1));
 
+const from = opt("from");
+if (from) {
+  let raw: unknown = null;
+  try { raw = JSON.parse(readFileSync(from, "utf8")); } catch { stop(`Couldn't read ${from}. Is it the file you downloaded from the studio?`); }
+  const r = await saveDesign(dir, raw, args.includes("--replace"));
+  if (!r.ok) stop(r.text);
+  console.log(`${r.text}\nSee it: npm run dev`);
+  process.exit(0);
+}
 if (!id) {
   console.log(`${list()}\n\nStart one:  npm run new -- --template cafe --name "My Café" --style warm\nStyles:     ${STYLES.map((s) => s.id).join(", ")}`);
   process.exit(0);
@@ -30,7 +41,7 @@ const style = STYLES.find((s) => s.id === (opt("style") ?? t.style)) ?? stop(`No
 const name = opt("name")?.trim() || t.name;
 
 const app = join(dir, "src/app");
-const untouched = !existsSync(join(app, "index.tsx")) || (readdirSync(app).length === 1 && /^export \{ default \} from "#src\/templates\/lists\/index\.tsx";$/m.test(readFileSync(join(app, "index.tsx"), "utf8")));
+const untouched = isStarter(dir);
 if (!untouched && !args.includes("--replace")) stop("src/app already holds a project. Nothing was changed.\nTo start over and lose what is in src/app, add --replace (save your work in git first).");
 
 rmSync(app, { recursive: true, force: true });
