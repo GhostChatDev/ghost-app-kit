@@ -19,7 +19,7 @@ const { url, browser, close } = await open();
 type Place = { name: string; path: string; full?: boolean; style?: string; press?: string; frame?: boolean; then?: string };
 const places: Place[] = only ? [] : [{ name: "your project", path: "/" }, { name: "your project, with content", path: "/", full: true }];
 if (APP.showKit && !args.includes("--mine")) {
-  if (!only) for (const t of ["templates", "styles", "motion", "online", "ideas", "app"]) places.push({ name: `kit: ${t}`, path: `/#/kit/${t}` });
+  if (!only) for (const t of ["templates", "styles", "motion", "screens", "online", "ideas", "app"]) places.push({ name: `kit: ${t}`, path: `/#/kit/${t}` });
   if (!only) places.push({ name: "studio", path: "/#/studio" }, { name: "studio, editing", path: "/#/studio", press: "Morning Tide", frame: true }, { name: "studio, pages", path: "/#/studio", press: "Morning Tide", frame: true, then: "Pages" }, { name: "account screens", path: "/#/kit/online", press: "Try the account screens" });
   for (const t of TEMPLATES) if (!only || only === t.id) {
     places.push({ name: t.id, path: `/#/t/${t.id}`, style: t.style }); // each one in its own style

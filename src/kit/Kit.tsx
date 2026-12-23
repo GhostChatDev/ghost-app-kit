@@ -11,6 +11,7 @@ import { STYLES, fontName, styleOf, type Style } from "../catalog/styles.ts";
 import { TEMPLATES } from "../catalog/templates.ts";
 import { loadFonts } from "../lib/fonts.ts";
 import { currentTheme, previewStyle, setTheme, shownStyle } from "../lib/theme.ts";
+import { Screens } from "./Screens.tsx";
 import { Online } from "./Online.tsx";
 import { Motion } from "./Motion.tsx";
 import { Templates } from "./Templates.tsx";
@@ -19,8 +20,8 @@ import "./kit.css";
 // The kit: try every style, browse the app ideas, or let "Surprise me" choose, then copy your app's brief.
 // It is a separate bundle (main.tsx loads it only at /#/kit) and goes away when APP.showKit is false.
 
-type Tab = "templates" | "styles" | "motion" | "ideas" | "online" | "app";
-const TABS: [Tab, string][] = [["templates", `Templates (${TEMPLATES.length})`], ["styles", `Styles (${STYLES.length})`], ["motion", "Movement"], ["online", "Accounts & forms"], ["ideas", `Ideas (${GENRES.reduce((n, g) => n + g.ideas.length, 0)})`], ["app", "Your app"]];
+type Tab = "templates" | "styles" | "motion" | "ideas" | "screens" | "online" | "app";
+const TABS: [Tab, string][] = [["templates", `Templates (${TEMPLATES.length})`], ["styles", `Styles (${STYLES.length})`], ["motion", "Movement"], ["screens", "App screens"], ["online", "Accounts & forms"], ["ideas", `Ideas (${GENRES.reduce((n, g) => n + g.ideas.length, 0)})`], ["app", "Your app"]];
 const KEY = "kit:pick";
 const tabOf = (): Tab => (location.hash.split("/")[2] as Tab) || "templates";
 
@@ -125,6 +126,7 @@ export default function Kit() {
 
       <main className="kit-main">
         {tab === "templates" ? <Templates onOpen={tryStyle} onCopy={copy} /> : null}
+        {tab === "screens" ? <Screens /> : null}
         {tab === "online" ? <Online /> : null}
         {tab === "motion" ? <Motion onCopy={copy} /> : null}
         {tab === "styles" ? <Styles mode={mode} chosen={p.style} shown={shown} onChoose={chooseStyle} onReset={() => tryStyle(styleOf(APP.style))} /> : null}
