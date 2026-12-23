@@ -1,0 +1,61 @@
+# Accounts, data online and forms
+
+Off until you connect it. Then:
+
+- **All 8 apps get accounts:** make an account, sign in, forgot password, change name or password, sign out, delete my account.
+- **What people make is on all their devices.** The app still works without a connection and catches up later. When two devices both changed something, both changes are kept.
+- **Contact forms really send.** What visitors write lands in a table only you can read.
+
+It uses [Supabase](https://supabase.com), which holds the accounts and the data. Look at its [prices and limits](https://supabase.com/pricing) before you launch. Want to see the screens first? Open `/#/kit/online`.
+
+## Connect it
+**1. Make a project** at supabase.com.
+
+**2. Make the tables.** Open **SQL Editor**, paste everything from [supabase/setup.sql](supabase/setup.sql), press **Run**. It also sets who may read what.
+
+**3. Fill in two settings.** Copy `.env.example` to `.env.local` and fill in:
+
+| Name | Where to find it |
+|---|---|
+| `VITE_SUPABASE_URL` | The project's address, like `https://abc.supabase.co`: press **Connect** in your project |
+| `VITE_SUPABASE_KEY` | The **publishable** key (`sb_publishable_...`): Settings, **API Keys** |
+
+Visitors can read both, and that is fine: the rules from step 2 protect the data. The **secret** key (`sb_secret_...`) must never be here. The kit stops if it finds one.
+
+**4. Say where links in emails go.** In **Authentication**, **URL Configuration**, set your website's address as Site URL, and add `http://localhost:5173/` and your real address to Redirect URLs.
+
+**5. Set up email before real people use it.** Supabase's own sender only writes to the people in your team, and only a few times an hour. Connect your own email service: [how](https://supabase.com/docs/guides/auth/auth-smtp).
+
+**6. Check it.** Start `npm run dev` again, then:
+
+```bash
+npm run online
+```
+
+It says what is missing and whether strangers can read anything. Then try it yourself once: make an account, sign in on your phone, send a form.
+
+**7. Going live:** put the same settings in your host (Vercel, Netlify...) and build again.
+
+## Reading what visitors send
+In Supabase: **Table Editor**, `letters`. You don't get an email for each one. Want that? Use a form service instead: put its address in `VITE_FORM_URL`. It gets `about`, `name`, `email` and `message` as JSON. Contact forms then go there, and accounts keep working as they were. You need nothing else for a website with only a form.
+
+Anyone can send a form, so machines can too. A hidden field stops the simple ones. If you get a lot of junk, use a form service with its own protection.
+
+## In your own app
+```tsx
+import { useSaved } from "#src/online/account.ts";
+const { value, set, saved } = useSaved("my-app:v1", revive);
+```
+
+Give each thing in a list its own `id` (`newId()`), so two devices can be brought together. `AppShell` already has the account screens. Without it, put `<Account />` once in your app and call `openAccount()` from a button. For small settings that belong to one device, use `useStored`.
+
+One person's things: up to 2 MB of text for each app. Pictures and files don't belong in it.
+
+Another service? Only `src/online/service.ts` knows about Supabase: write the same functions for yours.
+
+## Not in here
+Sharing with other people, signing in with Google or Apple, payments, and files. The shop still takes orders by email.
+
+## Before real people use it
+- Say on your website what you keep, why, and how to have it removed. Rules differ by country: ask someone who knows yours.
+- Letters stay until you delete them. Delete what you no longer need.
