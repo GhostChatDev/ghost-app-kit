@@ -20,6 +20,8 @@ const WHY: Record<string, string> = {
   over_request_rate_limit: "Too many tries. Wait a few minutes and try again.",
   email_address_not_authorized: "The email couldn't be sent. The owner of this app still has to set up its email (ONLINE.md, step 5).",
   offline: "There's no connection. Check it and try again.",
+  P0002: "There is no room with this code. Ask for the invite again.",
+  PGRST205: "Chat isn't set up yet. The owner of this app still has to run supabase/chat.sql (ONLINE.md).",
   unsaved: "Not everything is saved to your account yet, so nothing was removed. Check your connection and try again.",
 };
 export const sayWhy = (code: string) => WHY[code] ?? "Something went wrong and nothing was changed. Try again in a minute.";
