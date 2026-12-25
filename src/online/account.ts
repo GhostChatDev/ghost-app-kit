@@ -3,7 +3,7 @@ import { useStored } from "../lib/stored.ts";
 import { phoneAuth, phonePush } from "../lib/phone.ts";
 import { ONLINE, hasAccounts } from "./config.ts";
 import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
-import { releasePush } from "./push.ts";
+import { releasePush, renewPush } from "./push.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
 import { callbackError } from "./words.ts";
@@ -24,7 +24,7 @@ export const getService = () => (service ??= import("./service.ts").then(({ conn
   s.watch((who, what) => {
     const other = who?.id !== state.who?.id;
     put({ who, ready: true, ...(what ? { open: what } : {}) });
-    if (who && other) setTimeout(() => void syncAll()); // never inside the service's own callback: it would wait for itself
+    if (who && other) setTimeout(() => { void syncAll(); void renewStoredPush(who.id); }); // never inside the service's own callback: it would wait for itself
   });
   return s;
 }));
@@ -59,6 +59,19 @@ export const syncAll = async () => (await Promise.all([...kept.keys()].map(syncO
 
 // This device's push choices belong to the person who made them, so they go when that person does.
 export const PUSH_KEY = "push:v1";
+const keptPush = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null"); } catch { return null; } };
+async function renewStoredPush(person: string) {
+  try {
+    const kept = keptPush();
+    if (!kept) return;
+    const db = (await getService()).pushClient(), native = await phonePush();
+    const endpoint = await renewPush(db, kept, person, ONLINE.pushPublicKey, native);
+    if (!endpoint) return;
+    const now = keptPush(); // switched off or signed out while this ran: don't turn it back on
+    if (now?.person === person && (now.chat || now.bookings)) localStorage.setItem(PUSH_KEY, JSON.stringify({ ...now, endpoint }));
+    else await releasePush(db, endpoint, native);
+  } catch { /* no connection: the next time the app opens tries again */ }
+}
 async function stopPush() {
   let endpoint: unknown;
   try { endpoint = JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null")?.endpoint; } catch { return; }

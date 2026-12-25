@@ -186,6 +186,28 @@ end $$;
 drop trigger if exists pass_owner_on_delete on public.rooms;
 create trigger pass_owner_on_delete before update of owner on public.rooms for each row execute function public.pass_owner_on_delete();
 
+-- One person can send 30 messages a minute. Counted apart from the messages, so removing one gives nothing back.
+create table if not exists public.chat_sends (
+  person uuid not null references auth.users (id) on delete cascade,
+  at timestamptz not null default now()
+);
+alter table public.chat_sends enable row level security;
+revoke all on public.chat_sends from anon, authenticated;
+create index if not exists chat_sends_person on public.chat_sends (person, at);
+create or replace function public.chat_limit() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.person::text || 'chat', 0));
+  delete from public.chat_sends where person = new.person and at <= now() - interval '1 minute';
+  if (select count(*) from public.chat_sends where person = new.person) >= 30 then
+    raise exception 'too many in one minute' using errcode = 'PT429';
+  end if;
+  insert into public.chat_sends (person) values (new.person);
+  return new;
+end $$;
+revoke all on function public.chat_limit() from public, anon, authenticated;
+drop trigger if exists chat_limit on public.messages;
+create trigger chat_limit before insert on public.messages for each row execute function public.chat_limit();
+
 revoke all on function private.blocked_with(uuid, uuid), public.new_invite_code(), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
   public.block_person(uuid), public.unblock_person(uuid), public.report_message(bigint, text),
   public.admin_remove_message(bigint), public.admin_remove_person(bigint), public.pass_room_owner(), public.pass_owner_on_delete() from public, anon, authenticated;

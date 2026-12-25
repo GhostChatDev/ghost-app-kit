@@ -96,6 +96,19 @@ export async function releasePush(db: PushClient, endpoint: string, native: { di
     } catch { /* nothing more this device can do; signing out goes on */ }
   }
 }
+// A browser or phone can replace its registration, and the server removes a dead one. So each time the app opens,
+// a device with messages on registers again, without asking for permission. Gives the endpoint now in use.
+export async function renewPush(db: PushClient, kept: (PushPreferences & { endpoint?: string; person?: string }) | null, person: string, publicKey: string,
+  native: { register(db: PushClient, prefs: PushPreferences): Promise<string> } | null): Promise<string | null> {
+  if (!kept || kept.person !== person || !offersPush(true, publicKey) || (!kept.chat && !kept.bookings)) return null;
+  const prefs = { chat: Boolean(kept.chat), bookings: Boolean(kept.bookings) };
+  let endpoint: string | undefined;
+  if (native) endpoint = await native.register(db, prefs);
+  else if (pushPermission() === "granted" && (await enablePush(db, publicKey, prefs)) === "on") endpoint = (await browserSubscription())?.endpoint;
+  if (!endpoint) return null;
+  if (kept.endpoint && kept.endpoint !== endpoint) await checked(db.from("push_devices").delete().eq("endpoint", kept.endpoint).eq("person", person));
+  return endpoint;
+}
 export async function savePushPreferences(db: PushClient, prefs: PushPreferences): Promise<void> {
   const person = await signedInId(db);
   await checked(db.from("push_devices").update({ chat: prefs.chat, bookings: prefs.bookings }).eq("person", person));

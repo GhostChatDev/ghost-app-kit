@@ -3,16 +3,6 @@
 alter table public.push_notices add column if not exists message bigint references public.messages (id) on delete cascade;
 create index if not exists push_notices_message on public.push_notices (message);
 
--- One person can send 30 messages a minute.
-create or replace function public.chat_push_limit() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  perform public.push_limit(new.person, 'chat', 30);
-  return new;
-end $$;
-revoke all on function public.chat_push_limit() from public, anon, authenticated;
-drop trigger if exists chat_push_limit on public.messages;
-create trigger chat_push_limit before insert on public.messages for each row execute function public.chat_push_limit();
-
 create or replace function public.chat_push_notice() returns trigger language plpgsql security definer set search_path = '' as $$
 declare room_name text;
 begin

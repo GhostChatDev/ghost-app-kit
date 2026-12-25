@@ -21,13 +21,16 @@ export function usePush() {
   const prefs = { chat: mine && stored.chat, bookings: mine && stored.bookings };
   const change = async (next: PushPreferences) => {
     if (!who) throw new Error("Sign in to choose messages.");
-    const before = stored, keep = (endpoint?: string) => set({ ...next, endpoint, person: who.id });
-    keep(stored.endpoint);
+    again(); // the app may have registered this device anew since this screen opened
+    let latest = stored;
+    try { latest = revive(JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null")); } catch { /* keep what is shown */ }
+    const before = latest, keep = (endpoint?: string) => set({ ...next, endpoint, person: who.id });
+    keep(before.endpoint);
     try {
       const s = await getService(), db = s.pushClient(), native = await phonePush();
       if (!next.chat && !next.bookings) {
-        if (native) await native.disable(db, stored.endpoint);
-        else await disablePush(db, stored.endpoint);
+        if (native) await native.disable(db, before.endpoint);
+        else await disablePush(db, before.endpoint);
         keep();
         return;
       }
