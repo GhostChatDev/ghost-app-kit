@@ -39,6 +39,9 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - src/main.tsx
 - src/online/content.ts
 - src/online/fetch-live.ts
+- src/online/remove.ts
+- src/online/service.ts
+- src/online/words.ts
 - src/studio/Fields.tsx
 - src/studio/View.tsx
 - src/templates/blog/index.tsx
@@ -54,3 +57,4 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - tests/admin.test.ts
 - tests/content.test.ts
 - tests/pay-saved.test.ts
+- tests/remove-account.test.ts

@@ -1,6 +1,7 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Saves } from "./sync.ts";
 import { homeAddress } from "../lib/where.ts";
+import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
 
 // The only file that knows which service is used. Another service? Write these same functions for it.
@@ -77,12 +78,11 @@ export function connect(): Service {
     remove: async () => {
       // Their photos go first: deleting the account doesn't delete files. No photo storage set up: nothing to remove.
       const me = (await db.auth.getUser()).data.user?.id, box = db.storage.from("private-photos");
-      for (let left = me ? 50 : 0; left; left--) {
-        const found = (await box.list(me, { limit: 1000 })).data ?? [];
-        if (!found.length) break;
-        ok(await box.remove(found.map((f) => `${me}/${f.name}`)));
-      }
-      ok(await db.rpc("delete_me"));
+      await removeWithPhotos(
+        async () => (me ? ((await box.list(me, { limit: 1000 })).data ?? []).map((f) => `${me}/${f.name}`) : []),
+        async (names) => void ok(await box.remove(names)),
+        async () => void ok(await db.rpc("delete_me")),
+      );
       await db.auth.signOut({ scope: "local" });
     },
     admin: {
