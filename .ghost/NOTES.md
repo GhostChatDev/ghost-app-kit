@@ -43,3 +43,4 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - tests/push-goal.test.ts
 - tests/push-review.test.ts
 - tests/push-server.test.ts
+- tests/push-setup.test.ts

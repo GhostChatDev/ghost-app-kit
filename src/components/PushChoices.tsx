@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import { Switch } from "./parts.tsx";
 import { usePush } from "../lib/push-settings.ts";
 import { ONLINE, hasAccounts } from "../online/config.ts";
+import { offersPush } from "../online/push.ts";
 
 // Explicit choices, not a permission prompt on page load.
 export function PushChoices() {
