@@ -125,7 +125,18 @@ export async function vapidAuthorization(endpoint: string, env: Env, now = Date.
   return `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`;
 }
 
+// The browsers' own push services (Google, Mozilla, Apple, Microsoft). A saved address is written by a person,
+// so the server never sends to any other one.
+const WEB_PUSH_HOSTS = ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
+export function knownPushService(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && !url.port && !url.username && !url.password && WEB_PUSH_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
+  } catch { return false; }
+}
+
 export async function sendWeb(device: Device, payload: string, env: Env, web: typeof fetch, now = Date.now()): Promise<Response> {
+  if (!knownPushService(device.endpoint)) throw new Error("Unknown push service");
   if (!device.keys.p256dh || !device.keys.auth) throw new Error("Missing Web Push keys");
   const encrypted = await encryptWebPush(payload, device.keys.p256dh, device.keys.auth);
   return web(device.endpoint, {
@@ -136,6 +147,7 @@ export async function sendWeb(device: Device, payload: string, env: Env, web: ty
       TTL: "86400", Urgency: "high", "Content-Length": String(encrypted.body.length),
     },
     body: encrypted.body,
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
 }

@@ -11,6 +11,24 @@ export type AuthCallback =
 const SAFE_URL = /^https:\/\//i;
 const cleanScheme = (s: string) => s.trim().toLowerCase().replace(/:\/.*$/, "").replace(/:$/, "");
 
+type Traded = { data: { session: { access_token: string; refresh_token: string } | null }; error: { code?: string; message?: string } | null };
+
+// The phone's sign-in client only borrows the session. Signing it out would end that same session on the server
+// (the app would be signed out too), so its saved copy is just forgotten.
+export async function moveSession(
+  code: string,
+  from: { exchangeCodeForSession(code: string): Promise<Traded> },
+  to: { setSession(s: { access_token: string; refresh_token: string }): Promise<{ error: Traded["error"] }> },
+  forget: () => void,
+): Promise<void> {
+  const fail = (e: Traded["error"]) => new Error(e?.code || "bad_oauth_callback");
+  const traded = await from.exchangeCodeForSession(code), session = traded.data.session;
+  if (traded.error || !session) throw fail(traded.error);
+  const kept = await to.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+  forget();
+  if (kept.error) throw fail(kept.error);
+}
+
 export function providerLabel(provider: Provider): string {
   return provider === "google" ? "Continue with Google" : "Continue with Apple";
 }
