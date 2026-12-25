@@ -35,3 +35,4 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - supabase/functions/push/push.ts
 - supabase/push.sql
 - tests/phone-parts.test.ts
+- tests/push-review.test.ts

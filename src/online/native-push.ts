@@ -5,7 +5,7 @@ export type PushPlugin = {
   register(): Promise<void>;
   addListener(name: "registration", fn: (event: { value: string }) => void): Promise<{ remove(): Promise<void> }>;
 };
-export type PushPlatform = "ios" | "android" | "web";
+export type PushPlatform = string; // Capacitor.getPlatform() is typed as plain text: "ios" or "android" in a phone app
 export type PushDb = {
   auth: { getUser(): Promise<{ data: { user: { id: string } | null } }> };
   from(table: "push_devices"): any;
