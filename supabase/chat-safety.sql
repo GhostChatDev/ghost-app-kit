@@ -3,9 +3,8 @@
 
 alter table public.rooms add column if not exists owner uuid references auth.users (id) on delete set null;
 alter table public.members add column if not exists joined_at timestamptz not null default clock_timestamp();
-update public.rooms r
-  set owner = (select m.person from public.members m where m.room = r.id order by m.joined_at, m.person limit 1)
-  where r.owner is null;
+-- Existing rooms created before this file keep owner = null (old join order isn't stored), so nobody is promoted by surprise.
+-- To assign one: update public.rooms set owner = '<user-id>' where id = '<room-id>';
 
 create table if not exists public.blocks (
   blocker uuid not null references auth.users (id) on delete cascade,
@@ -56,13 +55,22 @@ create policy "admins mark reports" on public.reports for update to authenticate
 drop policy if exists "admins delete reports" on public.reports;
 create policy "admins delete reports" on public.reports for delete to authenticated using ((select public.is_admin()));
 
--- People in a block with the signed-in person, either way.
-create or replace function public.hidden_people() returns uuid[] language sql stable security definer set search_path = ''
-  as $$ select coalesce(array_agg(distinct case when blocker = auth.uid() then blocked else blocker end), '{}'::uuid[])
-    from public.blocks where blocker = auth.uid() or blocked = auth.uid() $$;
+-- Private helper (not in public, so the API never exposes it): true if the caller is in the room and blocked with that author.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+create or replace function private.blocked_with(r uuid, author uuid) returns boolean language sql stable security definer set search_path = ''
+  as $$ select public.in_room(r)
+    and exists (select 1 from public.messages m where m.room = r and m.person = author)
+    and exists (
+      select 1 from public.blocks b
+      where (b.blocker = auth.uid() and b.blocked = author)
+         or (b.blocker = author and b.blocked = auth.uid())
+    ) $$;
 drop policy if exists "read your rooms" on public.messages;
+drop function if exists public.hidden_people();
 create policy "read your rooms" on public.messages for select to authenticated
-  using (public.in_room(room) and not (person = any(public.hidden_people())));
+  using (public.in_room(room) and not private.blocked_with(room, person));
 
 create or replace function public.new_invite_code() returns text language plpgsql volatile set search_path = '' as $$
 declare letters text := 'abcdefghjkmnpqrstuvwxyz23456789'; bytes bytea := decode(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'hex'); c text := '';
@@ -122,7 +130,9 @@ create or replace function public.report_message(msg_id bigint, why text) return
 declare m record; rn text;
 begin
   if length(trim(coalesce(why, ''))) = 0 or length(trim(why)) > 500 then raise exception 'write a reason'; end if;
-  select * into m from public.messages where id = msg_id and public.in_room(room) and not (person = any(public.hidden_people()));
+  select * into m from public.messages
+    where id = msg_id and public.in_room(room)
+      and not exists (select 1 from public.blocks b where (b.blocker = auth.uid() and b.blocked = person) or (b.blocker = person and b.blocked = auth.uid()));
   if m is null then raise exception 'no such message' using errcode = 'P0002'; end if;
   if m.person = auth.uid() then raise exception 'cannot report yourself'; end if;
   select name into rn from public.rooms where id = m.room;
@@ -159,16 +169,16 @@ create or replace function public.pass_room_owner() returns trigger language plp
 begin
   update public.rooms r
     set owner = (select m.person from public.members m where m.room = old.room order by m.joined_at, m.person limit 1)
-    where r.id = old.room and (r.owner = old.person or r.owner is null);
+    where r.id = old.room and r.owner = old.person;
   return null;
 end $$;
 drop trigger if exists pass_room_owner on public.members;
 create trigger pass_room_owner after delete on public.members for each row execute function public.pass_room_owner();
 
-revoke all on function public.hidden_people(), public.new_invite_code(), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
+revoke all on function private.blocked_with(uuid, uuid), public.new_invite_code(), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
   public.block_person(uuid), public.unblock_person(uuid), public.report_message(bigint, text),
   public.admin_remove_message(bigint), public.admin_remove_person(bigint), public.pass_room_owner() from public, anon, authenticated;
-grant execute on function public.hidden_people(), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
+grant execute on function private.blocked_with(uuid, uuid), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
   public.block_person(uuid), public.unblock_person(uuid), public.report_message(bigint, text),
   public.admin_remove_message(bigint), public.admin_remove_person(bigint) to authenticated;
 

@@ -8,11 +8,12 @@ Block a person hides words both ways in Postgres and UI; Report a message with r
 ## Done
 - Write supabase/chat-safety.sql and tests/chat-safety.test.ts
 - Update src/online/service.ts, words.ts, and Thread component
-
-## Left
-- Build chat safety UI and Admin Reports tab (parallel helpers) (in progress)
+- Build chat safety UI and Admin Reports tab (parallel helpers)
 - Wire Admin Reports tab, update ONLINE.md, PLAN.md, and check docs
 - Commit, run check_ci, review diff and line count, fix any issues
+
+## Left
+- (none)
 
 ## Decisions
 - Admin "remove the person" removes them from that room and keeps them out (bans them from that room) and keeps reports visible in a new Reports tab in /#/admin

@@ -50,7 +50,7 @@ function Rooms() {
         : !ready ? <Waiting what="your rooms" />
         : !who ? <EmptyState title="Sign in to talk" text="Rooms are private: only people with the invite can read them." action={<Button kind="primary" onClick={openAccount}>Sign in</Button>} />
         : !rooms ? <Waiting what="your rooms" />
-        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onCode={(next) => setRooms((rs) => rs && rs.map((x) => (x.id === room.id ? { ...x, code: next } : x)))} say={say} />
+        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onRoom={(next) => setRooms((rs) => rs && rs.map((x) => (x.id === next.id ? next : x)))} say={say} />
         : <><h1>Rooms</h1>{rooms.length ? <ul className="rows">{rooms.map((r) => <Row key={r.id} title={r.name} onOpen={() => setAt(r.id)} />)}</ul> : <EmptyState title="No rooms yet" text="Make one and send the invite, or join with a code someone sent you." action={<Button kind="primary" onClick={() => setAdding(true)}>Make or join a room</Button>} />}</>}
       {adding && who ? <AddRoom name={who.name ?? ""} onClose={close} onDone={(r) => (setAdding(false), void load().then(() => setAt(r)))} /> : null}
       {toast}
@@ -58,30 +58,36 @@ function Rooms() {
   );
 }
 
-function OneRoom({ room, me, onBack, onShare, onLeave, onCode, say }: { room: Room; me: string; onBack: () => void; onShare: () => void; onLeave: () => void; onCode: (code: string) => void; say: (text: string) => void }) {
-  const [lines, setLines] = useState<Line[] | null>(null), [people, setPeople] = useState<{ person: string; name: string }[]>([]), [blocked, setBlocked] = useState<string[]>([]);
+function OneRoom({ room, me, onBack, onShare, onLeave, onRoom, say }: { room: Room; me: string; onBack: () => void; onShare: () => void; onLeave: () => void; onRoom: (next: Room) => void; say: (text: string) => void }) {
+  const [lines, setLines] = useState<Line[] | null>(null), [people, setPeople] = useState<{ person: string; name: string }[]>([]), [authors, setAuthors] = useState<{ person: string; name: string }[]>([]), [blocked, setBlocked] = useState<string[]>([]);
   const [wrong, setWrong] = useState(""), [sure, setSure] = useState(false), [open, setOpen] = useState(false), [removing, setRemoving] = useState<{ person: string; name: string } | null>(null);
   const [reporting, setReporting] = useState<Line | null>(null), [reason, setReason] = useState(""), [reportWrong, setReportWrong] = useState(""), [busy, setBusy] = useState(false);
   const [close] = useState(() => () => { setSure(false); setOpen(false); setRemoving(null); setReporting(null); setReason(""); setReportWrong(""); });
   const look = useCallback(async () => {
     try {
-      const s = (await getService()).rooms, [raw, nextPeople, nextBlocked] = await Promise.all([s.read(room.id), s.people(room.id), s.blocked()]);
+      const s = (await getService()).rooms, [raw, nextPeople, nextBlocked, allRooms] = await Promise.all([s.read(room.id), s.people(room.id), s.blocked(), s.mine()]);
       const next = linesOf(raw, me);
       setLines((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
-      setPeople(nextPeople); setBlocked(nextBlocked); setWrong("");
+      setPeople(nextPeople); setBlocked(nextBlocked);
+      setAuthors([...new Map(raw.map((m) => [m.person, { person: m.person, name: m.name }])).values()]);
+      const fresh = allRooms.find((x) => x.id === room.id);
+      if (fresh && (fresh.code !== room.code || fresh.owner !== room.owner || fresh.name !== room.name)) onRoom(fresh);
+      setWrong("");
     } catch (e) { setWrong(sayWhy((e as Error).message)); }
-  }, [room.id, me]);
+  }, [room.id, room.code, room.owner, room.name, me, onRoom]);
   useEffect(() => {
     void look();
     const t = setInterval(() => document.visibilityState === "visible" && void look(), 4000);
     return () => clearInterval(t);
   }, [look]);
   const owner = ownerName(people, room.owner);
+  const past = authors.filter((a) => a.person !== me && !people.some((p) => p.person === a.person));
+  const away = blocked.filter((id) => !people.some((p) => p.person === id) && !past.some((p) => p.person === id));
   const act = async (f: () => Promise<unknown>) => { try { await f(); } catch (e) { setWrong(sayWhy((e as Error).message)); return false; } await look(); return true; };
   const toggle = (p: { person: string; name: string }) => act(async () => { const s = (await getService()).rooms; await (blocked.includes(p.person) ? s.unblock(p.person) : s.block(p.person)); });
   const reset = async () => {
     setBusy(true);
-    try { const next = await (await getService()).rooms.resetInvite(room.id); onCode(next); setWrong(""); say("New invite created. The old code no longer works."); }
+    try { const next = await (await getService()).rooms.resetInvite(room.id); onRoom({ ...room, code: next }); setWrong(""); say("New invite created. The old code no longer works."); }
     catch (e) { setWrong(sayWhy((e as Error).message)); }
     finally { setBusy(false); }
   };
@@ -110,7 +116,7 @@ function OneRoom({ room, me, onBack, onShare, onLeave, onCode, say }: { room: Ro
         {room.owner === me ? <Button kind="primary" disabled={busy} onClick={() => void reset()}>New invite</Button> : null}
         <p className="muted">Blocking hides words both ways.</p>
         {wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}
-        <ul className="rows">{people.map((p) => <Row key={p.person} title={p.name} note={p.person === room.owner ? "Owner" : p.person === me ? "You" : undefined} end={<div className="do">{p.person !== me ? <Button aria-label={`${blocked.includes(p.person) ? "Unblock" : "Block"} ${p.name}`} onClick={() => void toggle(p)}>{blocked.includes(p.person) ? "Unblock" : "Block"}</Button> : null}{room.owner === me && p.person !== me ? <Button kind="danger" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}>Remove</Button> : null}</div>} />)}</ul>
+        <ul className="rows">{people.map((p) => <Row key={p.person} title={p.name} note={p.person === room.owner ? "Owner" : p.person === me ? "You" : undefined} end={<div className="do">{p.person !== me ? <Button aria-label={`${blocked.includes(p.person) ? "Unblock" : "Block"} ${p.name}`} onClick={() => void toggle(p)}>{blocked.includes(p.person) ? "Unblock" : "Block"}</Button> : null}{room.owner === me && p.person !== me ? <Button kind="danger" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}>Remove</Button> : null}</div>} />)}{past.map((p) => <Row key={p.person} title={p.name} note="Left" end={<Button aria-label={`${blocked.includes(p.person) ? "Unblock" : "Block"} ${p.name}`} onClick={() => void toggle(p)}>{blocked.includes(p.person) ? "Unblock" : "Block"}</Button>} />)}{away.map((id) => <Row key={id} title="Blocked person" end={<Button aria-label="Unblock blocked person" onClick={() => void act(async () => (await getService()).rooms.unblock(id))}>Unblock</Button>} />)}</ul>
         {removing ? <div className="form"><p>Remove {removing.name} and stop them rejoining?</p><div className="do"><Button onClick={() => setRemoving(null)}>Keep</Button><Button kind="danger" onClick={() => void remove()}>Remove</Button></div></div> : null}
       </Sheet> : null}
       {reporting ? <Sheet title="Report message" onClose={close}><p><strong>{reporting.who}</strong> wrote:</p><p>“{reporting.text}”</p><form className="form" onSubmit={(e) => void report(e)} noValidate><Field as="textarea" rows={3} label="Why are you reporting this?" maxLength={500} value={reason} onChange={(e) => { setReason(e.target.value); setReportWrong(""); }} error={reportWrong || undefined} /><Button kind="primary" type="submit" disabled={busy}>Submit report</Button></form></Sheet> : null}

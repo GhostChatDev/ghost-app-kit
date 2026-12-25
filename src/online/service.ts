@@ -131,7 +131,11 @@ export function connect(): Service {
     rooms: {
       mine: async () => ok(await db.from("rooms").select("id, name, code, owner").order("made_at")).data!,
       make: async (room_name, my_name) => ok(await db.rpc("make_room", { room_name, my_name })).data as string,
-      join: async (invite, my_name) => ok(await db.rpc("join_room", { invite, my_name })).data as string,
+      join: async (invite, my_name) => {
+        const r = await db.rpc("join_room", { invite, my_name });
+        if (r.error?.message.includes("banned from this room")) throw new Trouble("banned");
+        return ok(r).data as string;
+      },
       leave: async (r) => void ok(await db.rpc("leave_room", { r })),
       people: async (room) => ok(await db.from("members").select("person, name").eq("room", room).order("name")).data!,
       read: async (room) => ok(await db.from("messages").select("id, person, name, text, sent_at").eq("room", room).order("id", { ascending: false }).limit(200)).data!.reverse(),
