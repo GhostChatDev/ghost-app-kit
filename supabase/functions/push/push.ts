@@ -222,11 +222,11 @@ export function validateDevice(value: unknown): Device | null {
   return { id, platform: row.platform, endpoint, keys: { p256dh, auth } };
 }
 
-function restUrl(env: Env, query: string): string {
+function restUrl(env: Env, query: string, table = "push_deliveries"): string {
   const base = (env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
   const url = new URL(base);
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Invalid Supabase URL");
-  return `${base}/rest/v1/push_deliveries?${query}`;
+  return `${base}/rest/v1/${table}?${query}`;
 }
 function restHeaders(env: Env): Record<string, string> {
   const key = (env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
@@ -237,6 +237,12 @@ async function removeDevice(device: Device, env: Env, web: typeof fetch): Promis
     method: "DELETE", headers: { ...restHeaders(env), Prefer: "return=minimal" }, signal: AbortSignal.timeout(10_000),
   });
   return response.ok;
+}
+// Nothing left to send, so the words are not kept. If this call fails, the clean-up in push.sql takes them.
+async function removeNotice(notice: Notice, env: Env, web: typeof fetch): Promise<void> {
+  await web(restUrl(env, `id=eq.${encodeURIComponent(notice.id)}`, "push_notices"), {
+    method: "DELETE", headers: { ...restHeaders(env), Prefer: "return=minimal" }, signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
 }
 async function deliver(device: Device, notice: Notice, payload: string, env: Env, web: typeof fetch, now: number): Promise<"sent" | "failed" | "deleted"> {
   try {
@@ -281,5 +287,6 @@ export async function answer(req: Request, env: Env, web: typeof fetch = fetch, 
   const outcomes = await Promise.all(devices.map((device) => device ? deliver(device, notice, payload, env, web, now) : Promise.resolve("failed" as const)));
   const result: Result = { sent: 0, failed: 0, deleted: 0 };
   for (const outcome of outcomes) result[outcome]++;
+  if (!result.failed) await removeNotice(notice, env, web); // after the devices, which are found through it
   return say(200, result);
 }

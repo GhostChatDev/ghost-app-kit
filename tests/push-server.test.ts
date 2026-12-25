@@ -69,7 +69,9 @@ test("one notice fans out to Web Push, FCM and APNs with authorized REST access"
   const response = await answer(request(), env, web, 1_700_000_000_000);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { sent: 3, failed: 0, deleted: 0 });
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
+  assert.equal(calls[5].init!.method, "DELETE");
+  assert.match(calls[5].url, /\/push_notices\?id=eq\.notice%201$/);
   assert.match(calls[0].url, /notice_id=eq\.notice%201&select=id,platform,endpoint,keys$/);
   const headers = calls[0].init!.headers as Record<string, string>;
   assert.equal(headers.apikey, "service-key");

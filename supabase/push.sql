@@ -74,7 +74,8 @@ revoke all on public.push_notices from anon, authenticated;
 create index if not exists push_notices_person on public.push_notices (person, made_at desc);
 create index if not exists push_notices_made on public.push_notices (made_at);
 
--- A notice holds someone's words only until it is sent: none is kept for more than a day.
+-- A notice holds someone's words. The push function deletes it once sent; one that did not get through everywhere
+-- stays to be tried again, and none is kept for more than a day.
 create or replace function public.clean_push_notices() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.push_notices where made_at < now() - interval '1 day';
@@ -143,7 +144,7 @@ where case n.kind when 'chat' then d.chat else d.bookings end and n.made_at > no
 revoke all on public.push_deliveries from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant select, delete on public.push_deliveries to service_role;
+    grant select, delete on public.push_deliveries, public.push_notices to service_role;
   end if;
 end $$;
 
