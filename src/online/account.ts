@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useStored } from "../lib/stored.ts";
+import { phoneAuth } from "../lib/phone.ts";
 import { ONLINE, hasAccounts } from "./config.ts";
-import { isAuthCallbackUrl, stripAuthErrorUrl } from "./oauth.ts";
+import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
 import { callbackError } from "./words.ts";
@@ -77,11 +78,20 @@ function start() {
     history.replaceState(null, "", stripAuthErrorUrl(location.href));
     put(cbErr === "otp_expired" ? { open: "old-link", authError: "" } : { open: "account", authError: cbErr });
   }
-  const cap = (window as { Capacitor?: { Plugins?: { App?: { addListener?: (ev: string, fn: (d: { url?: string }) => void) => unknown }; Browser?: { close?: () => Promise<void> } } } }).Capacitor;
-  cap?.Plugins?.App?.addListener?.("appUrlOpen", (d) => {
-    if (!d?.url || !isAuthCallbackUrl(d.url, ONLINE.redirectScheme)) return;
-    void cap.Plugins?.Browser?.close?.().catch(() => undefined);
-    void getService().then((s) => s.finishOAuth(d.url!)).then(() => put({ authError: "" })).catch((e) => put({ open: "account", authError: (e as Error).message || "oauth_failed" }));
+  void phoneAuth().then((auth) => {
+    if (!auth) return;
+    let handlingCallback = false;
+    void auth.onUrl((d) => {
+      if (!d?.url || !isAuthCallbackUrl(d.url, ONLINE.redirectScheme)) return;
+      handlingCallback = true;
+      void auth.close().catch(() => undefined);
+      void getService().then((s) => s.finishOAuth(d.url!)).then(() => put({ authError: "" })).catch((e) => put({ open: "account", authError: (e as Error).message || "oauth_failed" })).finally(() => { handlingCallback = false; });
+    });
+    void auth.onBrowserClosed(() => {
+      if (handlingCallback) return;
+      const err = (() => { try { return cancelPendingAuth(localStorage.getItem(PENDING_KEY), () => localStorage.removeItem(PENDING_KEY)); } catch { return ""; } })();
+      if (err) put({ open: "account", authError: err });
+    });
   });
   void getService().catch(() => put({ saving: "trouble" }));
   const look = () => document.visibilityState === "visible" && state.who && void syncAll();

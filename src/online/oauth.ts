@@ -134,6 +134,13 @@ export async function finishOAuth({
   throw new Error("bad_oauth_callback");
 }
 
+// Returns "auth_cancelled" when a person closes the phone sign-in browser tab before the callback arrives.
+export function cancelPendingAuth(raw: string | null, clearPending?: () => void, now = Date.now()): string {
+  if (!hasPendingAuth(raw, now)) return "";
+  clearPending?.();
+  return "auth_cancelled";
+}
+
 // Removes OAuth error params from the address bar while keeping valid hash routes (like #/admin).
 export function stripAuthErrorUrl(href: string): string {
   try {
