@@ -13,6 +13,7 @@ export type PhoneAuth = {
 export type PhonePush = {
   register(db: import("../online/push.ts").PushClient, prefs: import("../online/push.ts").PushPreferences): Promise<string>;
   disable(db: import("../online/push.ts").PushClient, endpoint?: string): Promise<void>;
+  drop(): Promise<void>; // forgets this phone's registration without the server
 };
 export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void>; auth?: PhoneAuth; push?: PhonePush };
 const file = Object.values(import.meta.glob<{ connect: () => Native | null }>("../native/index.ts"))[0];

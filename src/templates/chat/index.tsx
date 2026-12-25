@@ -7,7 +7,7 @@ import { homeAddress } from "#src/lib/where.ts";
 import { getService, openAccount, useAccount } from "#src/online/account.ts";
 import { hasAccounts } from "#src/online/config.ts";
 import { sayWhy } from "#src/online/words.ts";
-import { codeIn, invite, linesOf, ownerName, revive, type Room } from "./logic.ts";
+import { codeIn, invite, linesOf, ownerName, revive, roomFromHash, type Room } from "./logic.ts";
 
 // Private rooms for people who have the invite code. Without a service it is a practice room only you can see.
 const NAME = "Round Table";
@@ -39,6 +39,19 @@ function Rooms() {
   const id = who?.id;
   useEffect(() => { void getService().catch((e) => setWrong(sayWhy((e as Error).message))); }, []);
   useEffect(() => { setRooms(null); setAt(""); if (id) void load(); }, [id, load]);
+  // A tapped message opens its room, once the rooms are here. The address is cleaned so the next tap works too.
+  const [wanted, setWanted] = useState(() => roomFromHash(location.hash));
+  useEffect(() => {
+    const look = () => { const r = roomFromHash(location.hash); if (r) setWanted(r); };
+    addEventListener("hashchange", look);
+    return () => removeEventListener("hashchange", look);
+  }, []);
+  useEffect(() => {
+    if (!wanted || !rooms) return;
+    if (rooms.some((r) => r.id === wanted)) setAt(wanted);
+    setWanted("");
+    history.replaceState(null, "", location.pathname + location.search);
+  }, [wanted, rooms]);
   const room = rooms?.find((r) => r.id === at);
   const removed = useCallback((rid: string, name: string) => {
     setRooms((rs) => rs && rs.filter((x) => x.id !== rid));

@@ -70,24 +70,11 @@ async function vapidKey(publicKey: string, privateKey: string): Promise<CryptoKe
   if (pub.length !== 65 || pub[0] !== 4 || d.length !== 32) throw new Error("Invalid VAPID key shape");
   return crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64url(pub.subarray(1, 33)), y: b64url(pub.subarray(33)), d: b64url(d) }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 }
-function derToRaw(signature: Uint8Array): Uint8Array {
-  if (signature[0] !== 0x30) return signature;
-  let at = 2;
-  if (signature[1] & 0x80) at += signature[1] & 0x7f;
-  if (signature[at++] !== 2) throw new Error("Invalid ECDSA signature");
-  const rLen = signature[at++], r = signature.subarray(at, at + rLen); at += rLen;
-  if (signature[at++] !== 2) throw new Error("Invalid ECDSA signature");
-  const sLen = signature[at++], s = signature.subarray(at, at + sLen);
-  const out = new Uint8Array(64);
-  out.set(r.length > 32 ? r.subarray(r.length - 32) : r, 32 - Math.min(32, r.length));
-  out.set(s.length > 32 ? s.subarray(s.length - 32) : s, 64 - Math.min(32, s.length));
-  return out;
-}
 async function jwt(header: object, claims: object, key: CryptoKey, algorithm: "ES256" | "RS256"): Promise<string> {
   const head = b64url(bytes(JSON.stringify(header))), body = b64url(bytes(JSON.stringify(claims)));
   const input = bytes(`${head}.${body}`);
   const signature = await crypto.subtle.sign(algorithm === "ES256" ? { name: "ECDSA", hash: "SHA-256" } : "RSASSA-PKCS1-v1_5", key, input);
-  return `${head}.${body}.${b64url(algorithm === "ES256" ? derToRaw(new Uint8Array(signature)) : signature)}`;
+  return `${head}.${body}.${b64url(signature)}`; // Web Crypto already gives the raw form a JWT needs
 }
 function pem(value: string): ArrayBuffer {
   const base = value.replace(/-----BEGIN [^-]+-----|-----END [^-]+-----|\s/g, "");
@@ -107,25 +94,24 @@ export async function secretsEqual(given: string, expected: string): Promise<boo
 }
 
 // RFC 8291: ECDH, auth secret, aes128gcm header and one encrypted record.
-export async function encryptWebPush(payload: string, p256dh: string, auth: string, vapidPublic: string): Promise<{ body: Uint8Array; publicKey: string }> {
-  const userPublic = await ecPublic(p256dh), authSecret = fromB64url(auth), rawPublic = fromB64url(vapidPublic);
-  if (authSecret.length !== 16 || rawPublic.length !== 65 || rawPublic[0] !== 4) throw new Error("Invalid Web Push keys");
-  const local = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+// `fixed` is only for checking against the example in the standard; real messages always get a new key and salt.
+export async function encryptWebPush(payload: string, p256dh: string, auth: string, fixed?: { local: CryptoKeyPair; salt: Uint8Array }): Promise<{ body: Uint8Array; publicKey: string }> {
+  const userPublic = await ecPublic(p256dh), authSecret = fromB64url(auth);
+  if (authSecret.length !== 16) throw new Error("Invalid Web Push keys");
+  const local = fixed?.local ?? await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
   const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: userPublic }, local.privateKey, 256);
   const rawLocal = new Uint8Array(await crypto.subtle.exportKey("raw", local.publicKey));
   const ecdhSecret = await hkdfExtract(authSecret, new Uint8Array(shared));
-  const keyInfo = bytes(`WebPush: info\0${b64url(rawLocal)}${b64url(rawPublic)}`);
-  // Info contains raw uncompressed points, not base64url text.
-  const info = concat(bytes("WebPush: info\0"), rawLocal, rawPublic);
-  void keyInfo;
+  // The browser's key first, then this message's own key, as raw points.
+  const info = concat(bytes("WebPush: info\0"), fromB64url(p256dh), rawLocal);
   const ikm = await hkdfExpand(ecdhSecret, info, 32);
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = fixed?.salt ?? crypto.getRandomValues(new Uint8Array(16));
   const aesKey = await hkdfExpand(await hkdfExtract(salt, ikm), bytes("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdfExpand(await hkdfExtract(salt, ikm), bytes("Content-Encoding: nonce\0"), 12);
   const aes = await crypto.subtle.importKey("raw", aesKey, "AES-GCM", false, ["encrypt"]);
   const plaintext = concat(bytes(payload), Uint8Array.of(2));
   const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, plaintext));
-  const header = concat(salt, Uint8Array.of(0, 0, 0, 4, 0, 65), rawLocal);
+  const header = concat(salt, Uint8Array.of(0, 0, 16, 0, 65), rawLocal); // record size 4096 in 4 bytes, then the key's length
   return { body: concat(header, encrypted), publicKey: b64url(rawLocal) };
 }
 
@@ -141,13 +127,13 @@ export async function vapidAuthorization(endpoint: string, env: Env, now = Date.
 
 export async function sendWeb(device: Device, payload: string, env: Env, web: typeof fetch, now = Date.now()): Promise<Response> {
   if (!device.keys.p256dh || !device.keys.auth) throw new Error("Missing Web Push keys");
-  const encrypted = await encryptWebPush(payload, device.keys.p256dh, device.keys.auth, env.VAPID_PUBLIC_KEY ?? "");
+  const encrypted = await encryptWebPush(payload, device.keys.p256dh, device.keys.auth);
   return web(device.endpoint, {
     method: "POST",
     headers: {
       Authorization: await vapidAuthorization(device.endpoint, env, now),
       "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-      TTL: "60", Urgency: "high", "Content-Length": String(encrypted.body.length),
+      TTL: "86400", Urgency: "high", "Content-Length": String(encrypted.body.length),
     },
     body: encrypted.body,
     signal: AbortSignal.timeout(10_000),
@@ -190,9 +176,14 @@ export async function sendFcm(device: Device, notice: Notice, env: Env, web: typ
   });
 }
 
-export async function apnsAuthorization(env: Env, now = Date.now()): Promise<string> {
-  const key = await privatePem(env.APNS_PRIVATE_KEY ?? "", "ECDSA");
-  return jwt({ alg: "ES256", kid: env.APNS_KEY_ID }, { iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000) }, key, "ES256");
+// Apple refuses a new token more than once in 20 minutes, and one older than an hour: keep each for 40 minutes.
+let apnsToken: { of: string; made: number; value: Promise<string> } | null = null;
+export function apnsAuthorization(env: Env, now = Date.now()): Promise<string> {
+  const of = JSON.stringify([env.APNS_KEY_ID, env.APNS_TEAM_ID, env.APNS_PRIVATE_KEY]);
+  if (apnsToken?.of === of && now >= apnsToken.made && now - apnsToken.made < 40 * 60_000) return apnsToken.value;
+  const value = privatePem(env.APNS_PRIVATE_KEY ?? "", "ECDSA").then((key) => jwt({ alg: "ES256", kid: env.APNS_KEY_ID }, { iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000) }, key, "ES256"));
+  apnsToken = { of, made: now, value };
+  return value;
 }
 export async function sendApns(device: Device, notice: Notice, env: Env, web: typeof fetch, now = Date.now()): Promise<Response> {
   const configured = (env.APNS_HOST ?? "api.push.apple.com").trim();

@@ -18,9 +18,15 @@ export function pushPermission(): NotificationPermission | "unsupported" {
   if (!pushSupport().supported) return "unsupported";
   return Notification.permission;
 }
+// `ready` never answers when no service worker was installed (npm run dev), so waiting has an end.
+async function worker(): Promise<ServiceWorkerRegistration> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("Messages only work in the built app. Reload the page and try again.")), 5_000); });
+  try { return await Promise.race([navigator.serviceWorker.ready, late]); } finally { clearTimeout(timer); }
+}
 export async function browserSubscription(): Promise<PushSubscription | null> {
   if (!pushSupport().supported) return null;
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await worker();
   return registration.pushManager.getSubscription();
 }
 export function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
@@ -55,7 +61,7 @@ export async function enablePush(db: PushClient, vapidPublicKey: string, prefs: 
     if (answer !== "granted") return "denied";
   }
   const person = await signedInId(db);
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await worker();
   const subscription = (await registration.pushManager.getSubscription()) ??
     (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) }));
   await checked(db.from("push_devices").upsert({
@@ -72,6 +78,19 @@ export async function disablePush(db: PushClient, endpoint?: string): Promise<vo
   const subscription = await browserSubscription(), current = endpoint ?? subscription?.endpoint;
   if (current) await checked(db.from("push_devices").delete().eq("endpoint", current).eq("person", user.id));
   await subscription?.unsubscribe();
+}
+// Signing out: this device must stop getting that person's messages. Without a connection the registration on the
+// device itself is dropped, so the push service refuses the next message and the server then removes the row.
+export async function releasePush(db: PushClient, endpoint: string, native: { disable(db: PushClient, endpoint?: string): Promise<void>; drop(): Promise<void> } | null): Promise<void> {
+  try {
+    if (native) await native.disable(db, endpoint);
+    else await disablePush(db, endpoint);
+  } catch {
+    try {
+      if (native) await native.drop();
+      else await (await browserSubscription())?.unsubscribe();
+    } catch { /* nothing more this device can do; signing out goes on */ }
+  }
 }
 export async function savePushPreferences(db: PushClient, prefs: PushPreferences): Promise<void> {
   const person = await signedInId(db);

@@ -43,7 +43,7 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL(safeUrl(e.notification.data?.url), location.origin).href;
+  const url = new URL(`.${safeUrl(e.notification.data?.url)}`, self.registration.scope).href; // also right when the app lives in a folder
   e.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

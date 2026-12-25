@@ -45,6 +45,12 @@ export async function registerNativePush(plugin: PushPlugin, platform: PushPlatf
   }
 }
 
+// Someone tapped a message: go to the place it is about, inside this app only.
+export function openPushTap(data: unknown, go: (hash: string) => void = (hash) => { location.hash = hash; }): void {
+  const url = data && typeof data === "object" && "url" in data ? data.url : "";
+  if (typeof url === "string" && url.startsWith("/#/")) go(url.slice(1));
+}
+
 // Only this installation's saved token is removed: another phone keeps its own row.
 export async function disableNativePush(db: PushDb, endpoint?: string): Promise<void> {
   const person = await personOf(db);

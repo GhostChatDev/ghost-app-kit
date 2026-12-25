@@ -21,5 +21,17 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - Part 4 means the next section in PLAN.md, after the completed sign-in work.
 
 ## Files touched
+- .env.example
+- ONLINE.md
+- public/sw.js
 - scripts/phone.ts
+- src/lib/phone.ts
+- src/lib/push-settings.ts
+- src/online/account.ts
+- src/online/native-push.ts
+- src/online/push.ts
+- src/templates/chat/index.tsx
+- src/templates/chat/logic.ts
+- supabase/functions/push/push.ts
+- supabase/push.sql
 - tests/phone-parts.test.ts
