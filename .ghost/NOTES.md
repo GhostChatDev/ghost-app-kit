@@ -19,5 +19,6 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - The Supabase project has no real people's data
 
 ## Files touched
+- docs/next-plan.md
 - supabase/setup.sql
 - tests/admin-rerun.test.ts
