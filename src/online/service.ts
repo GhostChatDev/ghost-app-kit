@@ -1,8 +1,12 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Saves } from "./sync.ts";
-import { homeAddress } from "../lib/where.ts";
+import { authRedirect, homeAddress, isPhone } from "../lib/where.ts";
+import { phoneAuth } from "../lib/phone.ts";
 import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
+import { checkProviderEnabled, finishOAuth, hasPendingAuth, PENDING_KEY, startOAuth, type Provider } from "./oauth.ts";
+
+export type { Provider };
 
 // The only file that knows which service is used. Another service? Write these same functions for it.
 export type Person = { id: string; email: string; name: string };
@@ -10,6 +14,8 @@ export type Service = {
   watch(on: (who: Person | null, what: "" | "new-password") => void): void;
   signUp(email: string, password: string, name: string): Promise<"in" | "mail">;
   signIn(email: string, password: string): Promise<void>;
+  signInWithProvider(provider: Provider): Promise<void>;
+  finishOAuth(url: string): Promise<void>;
   signOut(): Promise<void>;
   forgot(email: string): Promise<void>;
   setPassword(password: string): Promise<void>;
@@ -76,13 +82,51 @@ const ok = <T extends { error: Err }>(r: T): T => {
 };
 
 export function connect(): Service {
-  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } }); // account.ts tries again by itself
-  const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? "") } : null);
+  // Main client stays implicit so password-reset and confirm-email links work on the website even when opened from a phone app.
+  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } });
+  // Separate PKCE-only client used solely for phone OAuth so callbacks are cryptographically bound without affecting email links.
+  let pkce: ReturnType<typeof createClient> | null = null;
+  const oauthDb = () => (pkce ??= createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account-oauth", flowType: "pkce", detectSessionInUrl: false, autoRefreshToken: false }, db: { retry: false } }));
+  const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? "") } : null);
   const home = homeAddress();
   return {
     watch: (on) => void db.auth.onAuthStateChange((event, s) => on(person(s?.user), event === "PASSWORD_RECOVERY" ? "new-password" : "")),
     signUp: async (email, password, name) => (ok(await db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: home } })).data.session ? "in" : "mail"),
     signIn: async (email, password) => void ok(await db.auth.signInWithPassword({ email, password })),
+    signInWithProvider: async (provider) => {
+      try {
+        const nativeAuth = isPhone ? await phoneAuth() : null;
+        await startOAuth({
+          provider,
+          phone: isPhone,
+          scheme: ONLINE.redirectScheme,
+          hasAppPlugin: Boolean(nativeAuth),
+          redirectTo: authRedirect(isPhone, ONLINE.redirectScheme),
+          isEnabled: () => checkProviderEnabled(provider, ONLINE.url, ONLINE.key),
+          authorize: async (p, opts) => {
+            const client = isPhone ? oauthDb() : db;
+            const r = await client.auth.signInWithOAuth({ provider: p, options: opts });
+            return { url: r.data?.url, error: r.error };
+          },
+          markPending: (p) => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } },
+          openUrl: async (url) => (nativeAuth ? nativeAuth.open(url) : location.assign(url)),
+        });
+      } catch (e) {
+        throw e instanceof Trouble ? e : new Trouble((e as Error).message || "oauth_failed");
+      }
+    },
+    finishOAuth: async (url) => finishOAuth({
+      href: url,
+      pending: (() => { try { return hasPendingAuth(localStorage.getItem(PENDING_KEY)); } catch { return false; } })(),
+      clearPending: () => { try { localStorage.removeItem(PENDING_KEY); } catch { /* storage blocked */ } },
+      exchangeCode: async (code) => {
+        const r = ok(await oauthDb().auth.exchangeCodeForSession(code));
+        const s = r.data.session;
+        if (!s) throw new Trouble("bad_oauth_callback");
+        ok(await db.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token }));
+        await oauthDb().auth.signOut({ scope: "local" }).catch(() => undefined);
+      },
+    }).catch((e) => { throw e instanceof Trouble ? e : new Trouble((e as Error).message || "oauth_failed"); }),
     signOut: async () => void ok(await db.auth.signOut({ scope: "local" })),
     forgot: async (email) => void ok(await db.auth.resetPasswordForEmail(email, { redirectTo: home })),
     setPassword: async (password) => void ok(await db.auth.updateUser({ password })),

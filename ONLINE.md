@@ -62,8 +62,80 @@ The person who made a room runs it; if they leave or delete their account, the e
 
 This was tested against a local Postgres stand-in, **not** yet with a real Supabase project or real strangers. For a family or a team that's fine; test it with a real project and your own moderation habits before opening it to strangers.
 
+## Sign in with Google and Apple
+Both buttons are **hidden by default** so nothing breaks when no provider is connected. Switch each one on only after you finish its setup below and in Supabase.
+
+| Setting | Purpose |
+|---|---|
+| `VITE_AUTH_GOOGLE=true` | Shows **Continue with Google** on the account screen |
+| `VITE_AUTH_APPLE=true` | Shows **Continue with Apple** on the account screen |
+| `VITE_AUTH_REDIRECT_SCHEME` | Phone apps only: your app's custom URL scheme (for example `com.yourname.app`) so Google or Apple returns straight to the app via `com.yourname.app://auth-callback` |
+
+### Apple's rule (App Store Guideline 4.8)
+If your iPhone app lets people create or sign in to their main account with a third-party service (like Google), Apple's App Store Review Guidelines (Section 4.8, Login Services) require you to also offer an equivalent privacy-focused sign-in option — in practice, **Sign in with Apple**. It must limit data to name and email, let people keep their email private, and not collect interactions for advertising without permission. On iPhone apps, avoid turning on Google without also turning on Apple. Check Apple's current page before submitting: [App Review Guidelines 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services).
+
+### 1. Google setup
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and pick or create a project.
+2. Go to **APIs & Services**, **OAuth consent screen**. Choose **External**, fill in your app name and support email, and add scopes `openid`, `email`, and `profile`. Publish the screen when ready (otherwise only listed test users can sign in).
+3. Go to **Credentials**, **Create Credentials**, **OAuth client ID**, choose **Web application**.
+4. Under **Authorized redirect URIs**, paste your Supabase callback URL: `https://<your-project-ref>.supabase.co/auth/v1/callback` (you can copy it from Supabase under **Authentication**, **Sign In / Providers**, **Google**).
+5. Copy the **Client ID** and **Client Secret** into Supabase under **Authentication**, **Sign In / Providers**, **Google**, turn **Enable Sign in with Google** on, and press **Save**. Never put the Client Secret in `.env.local` or this repository.
+6. Set `VITE_AUTH_GOOGLE=true` in `.env.local` (and in your host's settings), then rebuild.
+
+### 2. Apple setup
+1. You need an active [Apple Developer Program](https://developer.apple.com/programs/) membership.
+2. In **Certificates, Identifiers & Profiles**, **Identifiers**, register your **App ID** (matching your `capacitor.config.json` `appId`) and tick **Sign in with Apple**.
+3. Create a **Services ID** (for example `com.yourname.app.web`), tick **Sign in with Apple**, press **Configure**, choose your App ID, and add your Supabase project domain and callback URL: `https://<your-project-ref>.supabase.co/auth/v1/callback`.
+4. Under **Keys**, create a new key with **Sign in with Apple** enabled, download the `.p8` file once, and note its **Key ID** and your **Team ID**. Keep the `.p8` file out of this repository.
+5. Generate the client secret JWT (Supabase's [Apple guide](https://supabase.com/docs/guides/auth/social-login/auth-apple) has the command; note Apple secrets expire after up to 6 months and must be renewed).
+6. In Supabase under **Authentication**, **Sign In / Providers**, **Apple**, turn **Enable Sign in with Apple** on, paste your Services ID (and your App ID for native iOS) into **Client IDs**, paste the secret JWT, and press **Save**.
+7. Set `VITE_AUTH_APPLE=true` in `.env.local` (and in your host's settings), then rebuild.
+
+### 3. Redirect URLs (web and phone)
+In Supabase under **Authentication**, **URL Configuration**, **Redirect URLs**:
+- Web: add `http://localhost:5173/` and your real website address (`https://example.com/`).
+- Phone apps (`npm run phone`): `scripts/phone.ts` installs `@capacitor/app` and `@capacitor/browser` and exposes them directly in `src/native/index.ts` via `phoneAuth()` (no global `window.Capacitor.Plugins` lookup). If you ran `npm run phone` before Part 3, run it again so `src/native/index.ts` is updated, then run `npx cap sync`. Add `<your-scheme>://auth-callback` (for example `com.yourname.app://auth-callback`) to Supabase Redirect URLs, and set `VITE_AUTH_REDIRECT_SCHEME=com.yourname.app`.
+- **Register the URL scheme on Android and iPhone:** if `VITE_AUTH_REDIRECT_SCHEME` is set in your environment when you run `npm run phone`, the script adds the entries automatically. To add them by hand (replace `com.yourname.app` with your own scheme):
+  - **Android** (`android/app/src/main/AndroidManifest.xml`), inside your main `<activity>`:
+    ```xml
+    <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="com.yourname.app" android:host="auth-callback" />
+    </intent-filter>
+    ```
+  - **iPhone** (`ios/App/App/Info.plist`), inside the top `<dict>`:
+    ```xml
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.yourname.app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>com.yourname.app</string>
+            </array>
+        </dict>
+    </array>
+    ```
+- Phone OAuth uses a separate PKCE client (`account-oauth`) so the main account client stays `implicit` and password-reset or confirm-email links continue to open cleanly on the website. Phone callbacks must match an in-app sign-in started within the last 10 minutes; raw token fragments are rejected, and closing the sign-in browser tab before finishing shows "Sign-in was cancelled. You are still signed out."
+- If a provider button is switched on in `.env.local` before it is enabled in Supabase, the app checks Supabase's public `/auth/v1/settings` endpoint first and shows a plain message instead of sending the person to an error page.
+
+### 4. Same-email accounts and conflicts
+Supabase Auth automatically links identities that share the same **verified** email address to the same user (`id`), so someone who made an email-and-password account (or used Google earlier) keeps the exact same saved data, lists, rooms, and settings when they later sign in with Google or Apple using that same email. See [Supabase Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking).
+
+Edge cases the app handles plainly:
+- **Cancelled or refused sign-in:** returns to the account screen with "Sign-in was cancelled. You are still signed out."
+- **Apple Hide My Email:** Apple gives a private relay address (`@privaterelay.appleid.com`). If it differs from the person's existing email, Supabase treats it as a separate account because the emails do not match.
+- **Unverified email or conflict:** shows a plain message telling the person to sign in with email and password first or confirm their email to link accounts.
+- **Provider already linked elsewhere:** shows a plain message asking them to sign in with that other account instead.
+- **Email/password after OAuth:** a person who signed up with Google or Apple can add a password from **Change password** in their account screen.
+
+This was tested with unit tests and stand-ins, **not** yet with real Google, Apple, or Supabase projects (that is Part 6).
+
 ## Not in here
-Signing in with Google or Apple, shared lists, and files. Paying is in [PAY.md](PAY.md).
+Shared lists, and files. Paying is in [PAY.md](PAY.md).
 
 ## Before real people use it
 - Say on your website what you keep, why, and how to have it removed. Rules differ by country: ask someone who knows yours.

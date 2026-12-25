@@ -26,8 +26,38 @@ const WHY: Record<string, string> = {
   no_message: "That message is no longer there.",
   PGRST205: "Chat isn't set up yet. The owner of this app still has to run supabase/chat.sql and supabase/chat-safety.sql (ONLINE.md).",
   unsaved: "Not everything is saved to your account yet, so nothing was removed. Check your connection and try again.",
+  auth_cancelled: "Sign-in was cancelled. You are still signed out.",
+  access_denied: "Sign-in was cancelled or refused. Try again when you're ready.",
+  provider_disabled: "That sign-in button isn't turned on in Supabase yet (ONLINE.md).",
+  validation_failed: "Sign-in couldn't start. Check the provider settings in Supabase (ONLINE.md).",
+  identity_already_exists: "That Google or Apple account is already connected to another account here. Sign in with that one instead.",
+  email_conflict: "An account with this email already exists. Sign in with your email and password first, or confirm your email to link accounts.",
+  bad_oauth_callback: "The sign-in link didn't work. Try signing in again.",
+  bad_oauth_state: "This sign-in link expired or came from another window. Try signing in again.",
+  oauth_failed: "Sign-in with that provider didn't finish. Try again in a minute.",
+  phone_redirect_missing: "Phone sign-in needs VITE_AUTH_REDIRECT_SCHEME set so the app can reopen (ONLINE.md).",
+  phone_plugin_missing: "Phone sign-in needs the Capacitor App plugin installed. Run npm run phone again (ONLINE.md).",
 };
 export const sayWhy = (code: string) => WHY[code] ?? "Something went wrong and nothing was changed. Try again in a minute.";
+
+// Reads an OAuth/email error or cancellation from a callback URL (hash or query string). Empty string means no error.
+export function callbackError(href: string): string {
+  let u: URL;
+  try { u = new URL(href); } catch { return ""; }
+  const hash = new URLSearchParams(u.hash.replace(/^#/, ""));
+  const q = u.searchParams;
+  const code = (hash.get("error_code") || q.get("error_code") || "").trim();
+  const err = (hash.get("error") || q.get("error") || "").trim();
+  const desc = (hash.get("error_description") || q.get("error_description") || "").trim();
+  if (!code && !err && !desc) return "";
+  if (code === "otp_expired") return "otp_expired";
+  if (err === "access_denied" || /cancel/i.test(desc)) return "auth_cancelled";
+  if (/email.*(exists|conflict|not verified|unverified)/i.test(`${code} ${desc}`)) return "email_conflict";
+  if (/identity.*already|already.*linked|different.*user/i.test(`${code} ${desc}`)) return "identity_already_exists";
+  if (code && WHY[code]) return code;
+  if (err && WHY[err]) return err;
+  return "oauth_failed";
+}
 
 // Everything in a website can be read by its visitors: only the public key may be in it. "" means it is fine.
 export function wrongKey(key: string): string {
