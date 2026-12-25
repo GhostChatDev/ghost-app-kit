@@ -23,6 +23,7 @@ export type Service = {
 // The admin page (supabase/admin.sql). The database refuses everyone who isn't an admin.
 export type Version = { version: number; data: unknown; saved_at: string };
 export type Sent = { id: number; sent_at: string; about: string; name: string; email: string; message: string; done: boolean };
+export type Report = { id: number; room: string | null; room_name: string; message_id: number | null; author: string | null; author_name: string; text: string; reporter: string | null; reason: string; done: boolean; created_at: string };
 export type Admin = {
   is(): Promise<boolean>;
   saved(key: string): Promise<{ data: unknown; version: number } | null>;
@@ -32,6 +33,11 @@ export type Admin = {
   letters(before?: number): Promise<Sent[]>; // 200 at a time, newest first; `before` gives the older ones
   mark(id: number, done: boolean): Promise<void>;
   erase(id: number): Promise<void>;
+  reports(before?: number): Promise<Report[]>;
+  markReport(id: number, done: boolean): Promise<void>;
+  dropReport(id: number): Promise<void>;
+  removeMessage(id: number): Promise<void>;
+  removePerson(id: number): Promise<void>;
 };
 // Photos (supabase/photos.sql).
 export type Bucket = "public-photos" | "private-photos";
@@ -41,8 +47,8 @@ export type Photos = {
   privateAddress(path: string): Promise<string>; // works for one hour
   remove(path: string): Promise<void>; // a private one
 };
-// Chat (supabase/chat.sql). Rooms are private; people come in with the invite code.
-export type Room = { id: string; name: string; code: string };
+// Chat (supabase/chat.sql + supabase/chat-safety.sql). Rooms are private; people come in with the invite code.
+export type Room = { id: string; name: string; code: string; owner: string | null };
 export type Words = { id: number; person: string; name: string; text: string; sent_at: string };
 export type Rooms = {
   mine(): Promise<Room[]>;
@@ -53,6 +59,12 @@ export type Rooms = {
   read(room: string): Promise<Words[]>; // the newest 200, oldest first
   say(room: string, text: string): Promise<void>;
   unsay(id: number): Promise<void>;
+  resetInvite(room: string): Promise<string>;
+  kick(room: string, person: string): Promise<void>;
+  block(person: string): Promise<void>;
+  unblock(person: string): Promise<void>;
+  blocked(): Promise<string[]>;
+  report(messageId: number, reason: string): Promise<void>;
 };
 // Every problem leaves here as a short code; words.ts turns it into a sentence.
 export class Trouble extends Error {}
@@ -101,6 +113,14 @@ export function connect(): Service {
       },
       mark: async (id, done) => void ok(await db.from("letters").update({ done }).eq("id", id)),
       erase: async (id) => void ok(await db.from("letters").delete().eq("id", id)),
+      reports: async (before) => {
+        const all = db.from("reports").select("id, room, room_name, message_id, author, author_name, text, reporter, reason, done, created_at");
+        return ok(await (before === undefined ? all : all.lt("id", before)).order("id", { ascending: false }).limit(200)).data!;
+      },
+      markReport: async (id, done) => void ok(await db.from("reports").update({ done }).eq("id", id)),
+      dropReport: async (id) => void ok(await db.from("reports").delete().eq("id", id)),
+      removeMessage: async (report_id) => void ok(await db.rpc("admin_remove_message", { report_id })),
+      removePerson: async (report_id) => void ok(await db.rpc("admin_remove_person", { report_id })),
     },
     photos: {
       add: async (bucket, path, photo) => void ok(await db.storage.from(bucket).upload(path, photo, { contentType: photo.type })),
@@ -109,14 +129,28 @@ export function connect(): Service {
       remove: async (path) => void ok(await db.storage.from("private-photos").remove([path])),
     },
     rooms: {
-      mine: async () => ok(await db.from("rooms").select("id, name, code").order("made_at")).data!,
+      mine: async () => ok(await db.from("rooms").select("id, name, code, owner").order("made_at")).data!,
       make: async (room_name, my_name) => ok(await db.rpc("make_room", { room_name, my_name })).data as string,
-      join: async (invite, my_name) => ok(await db.rpc("join_room", { invite, my_name })).data as string,
+      join: async (invite, my_name) => {
+        const r = await db.rpc("join_room", { invite, my_name });
+        if (r.error?.message.includes("banned from this room")) throw new Trouble("banned");
+        return ok(r).data as string;
+      },
       leave: async (r) => void ok(await db.rpc("leave_room", { r })),
       people: async (room) => ok(await db.from("members").select("person, name").eq("room", room).order("name")).data!,
       read: async (room) => ok(await db.from("messages").select("id, person, name, text, sent_at").eq("room", room).order("id", { ascending: false }).limit(200)).data!.reverse(),
       say: async (r, words) => void ok(await db.rpc("say", { r, words })),
       unsay: async (id) => void ok(await db.from("messages").delete().eq("id", id)),
+      resetInvite: async (r) => ok(await db.rpc("reset_invite", { r })).data as string,
+      kick: async (r, target) => void ok(await db.rpc("kick_from_room", { r, target })),
+      block: async (target) => void ok(await db.rpc("block_person", { target })),
+      unblock: async (target) => void ok(await db.rpc("unblock_person", { target })),
+      blocked: async () => (ok(await db.from("blocks").select("blocked")).data ?? []).map((b) => b.blocked as string),
+      report: async (msg_id, why) => {
+        const r = await db.rpc("report_message", { msg_id, why });
+        if (r.error?.message.includes("no such message")) throw new Trouble("no_message");
+        ok(r);
+      },
     },
     saves: (owner) => ({
       get: async (app) => ok(await db.from("saves").select("data, rev").eq("owner", owner).eq("app", app).maybeSingle()).data,

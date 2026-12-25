@@ -9,6 +9,7 @@ import type { Version } from "../online/service.ts";
 import * as D from "../web/design.ts";
 import { BlogEditor, ShopEditor, SiteEditor } from "./Editor.tsx";
 import { Messages } from "./Messages.tsx";
+import { Reports } from "./Reports.tsx";
 import * as mine from "../app/index.tsx";
 import "../studio/studio.css";
 import "./admin.css";
@@ -20,12 +21,17 @@ const what: Editable | null = (mine as { editable?: Editable }).editable ?? (sit
 export default function Admin() {
   const a = useAccount();
   const [is, setIs] = useState<"asking" | "yes" | "no" | "wrong">("asking"), [again, setAgain] = useState(0);
-  const [tab, setTab] = useState<"website" | "messages">(what ? "website" : "messages");
+  const [hasChat, setHasChat] = useState(false);
+  const [tab, setTab] = useState<"website" | "messages" | "reports">(what ? "website" : "messages");
   useEffect(() => { if (hasAccounts) void getService().catch(() => setIs("wrong")); }, []);
   useEffect(() => {
     if (!a.who) return;
     setIs("asking");
-    void getService().then((s) => s.admin.is()).then((y) => setIs(y ? "yes" : "no"), () => setIs("wrong"));
+    void getService().then(async (s) => {
+      const y = await s.admin.is();
+      if (y) setHasChat(await s.admin.reports().then(() => true, (e: Error) => e.message !== "PGRST205"));
+      setIs(y ? "yes" : "no");
+    }, () => setIs("wrong"));
   }, [a.who?.id, again]);
   const body = !hasAccounts ? <EmptyState title="Not connected yet" text="The admin page needs your Supabase project. The steps are in ADMIN.md." />
     : is === "wrong" ? <Trouble title="Couldn't check your access" text="The service didn't answer, or admin.sql isn't run yet (ADMIN.md)." onAgain={() => setAgain(again + 1)} />
@@ -35,10 +41,10 @@ export default function Admin() {
     : is === "no" ? <EmptyState title="This account isn't an admin" text={`${a.who.email} can't change this website. The owner adds admins in Supabase (ADMIN.md).`} action={<Button onClick={openAccount}>Your account</Button>} />
     : (
       <>
-        {what ? <Choice label="Part" options={[["website", "Website"], ["messages", "Messages"]] as const} value={tab} onChange={setTab} /> : null}
-        {/* The editor stays in place while messages are read, so an unsaved draft is not lost. */}
+        {what || hasChat ? <Choice label="Part" options={[...(what ? [["website", "Website"] as const] : []), ["messages", "Messages"] as const, ...(hasChat ? [["reports", "Reports"] as const] : [])]} value={tab} onChange={setTab} /> : null}
+        {/* The editor stays in place while messages or reports are read, so an unsaved draft is not lost. */}
         {what ? <div hidden={tab !== "website"} className="admin-pane"><Content what={what} /></div> : null}
-        {!what || tab === "messages" ? <Messages /> : null}
+        {tab === "messages" ? <Messages /> : tab === "reports" && hasChat ? <Reports /> : null}
       </>
     );
   return (

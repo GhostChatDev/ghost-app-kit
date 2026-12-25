@@ -62,7 +62,7 @@ export function Calendar({ value, onPick, marks, off, label = "Choose a day" }: 
 
 // A conversation: newest at the bottom. Enter sends, Shift+Enter starts a new line.
 export type Line = { id: string; who: string; mine: boolean; text: string; at: number };
-export function Thread({ lines, onSend, onRemove, label }: { lines: readonly Line[]; onSend: (text: string) => Promise<boolean> | boolean; onRemove?: (id: string) => void; label: string }) {
+export function Thread({ lines, onSend, onRemove, onReport, label }: { lines: readonly Line[]; onSend: (text: string) => Promise<boolean> | boolean; onRemove?: (id: string) => void; onReport?: (line: Line) => void; label: string }) {
   const [text, setText] = useState(""), [state, setState] = useState<"" | "busy" | "failed">("");
   const box = useRef<HTMLDivElement>(null), low = useRef(true);
   useEffect(() => { const el = box.current; if (el && low.current) el.scrollTop = el.scrollHeight; }, [lines]);
@@ -82,7 +82,7 @@ export function Thread({ lines, onSend, onRemove, label }: { lines: readonly Lin
         {lines.map((l, i) => (
           <li key={l.id} className={l.mine ? "is-mine" : ""}>
             {!i || day(lines[i - 1].at) !== day(l.at) ? <p className="thread-day">{day(l.at)}</p> : null}
-            <div className="bubble">{!l.mine && lines[i - 1]?.who !== l.who ? <strong>{l.who}</strong> : <span className="visually-hidden">{l.mine ? "You" : l.who}: </span>}<p>{l.text}</p><span className="bubble-end"><small>{new Date(l.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</small>{l.mine && onRemove ? <Button kind="ghost" icon aria-label={`Take back: ${l.text.slice(0, 40)}`} onClick={() => onRemove(l.id)}><X size={16} aria-hidden="true" /></Button> : null}</span></div>
+            <div className="bubble">{!l.mine && lines[i - 1]?.who !== l.who ? <strong>{l.who}</strong> : <span className="visually-hidden">{l.mine ? "You" : l.who}: </span>}<p>{l.text}</p><span className="bubble-end"><small>{new Date(l.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</small>{l.mine && onRemove ? <Button kind="ghost" icon aria-label={`Take back: ${l.text.slice(0, 40)}`} onClick={() => onRemove(l.id)}><X size={16} aria-hidden="true" /></Button> : null}{!l.mine && onReport ? <Button kind="ghost" aria-label={`Report message from ${l.who}`} onClick={() => onReport(l)}>Report</Button> : null}</span></div>
           </li>))}
       </ol></div>
       <form onSubmit={(e) => void go(e)}><textarea className="input" rows={1} aria-label="Your message" placeholder="Your message" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) (e.preventDefault(), void go()); }} /><Button kind="primary" icon type="submit" aria-label="Send" disabled={!text.trim() || state === "busy"}><Send size={18} aria-hidden="true" /></Button></form>

@@ -35,12 +35,14 @@ To decide at the start: search engines read the built pages, so words changed on
 ## Part 2. Safer chat
 After part 1, because reports go to the admin page.
 
-- [ ] Block a person: you don't see each other's words
-- [ ] Report a message, with a reason. Admins see it and can remove the message or the person
-- [ ] Take someone out of a room, and keep them out
-- [ ] Make a new invite code; the old one stops working
-- [ ] Say who runs a room, and pass that on when they leave
-- [ ] Update the warning in ONLINE.md: chat is not for strangers until this works
+- [x] Block a person: you don't see each other's words
+- [x] Report a message, with a reason. Admins see it and can remove the message or the person
+- [x] Take someone out of a room, and keep them out
+- [x] Make a new invite code; the old one stops working
+- [x] Say who runs a room, and pass that on when they leave
+- [x] Update the warning in ONLINE.md: chat is not for strangers until this works
+
+Part 2 was tested with PGlite Postgres and browser stand-ins, not yet with a real Supabase project (that is Part 6).
 
 Look at first: `supabase/chat.sql`, `src/templates/chat/`, `src/online/service.ts`.
 
