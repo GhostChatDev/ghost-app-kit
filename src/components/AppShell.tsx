@@ -8,6 +8,7 @@ import { openAccount } from "../online/account.ts";
 import { hasAccounts } from "../online/config.ts";
 import { Account } from "./Account.tsx";
 import { Button } from "./Button.tsx";
+import { PushChoices } from "./PushChoices.tsx";
 import { Sheet } from "./Sheet.tsx";
 
 export type Screen = { id: string; name: string; icon: LucideIcon };
@@ -44,6 +45,7 @@ export function AppShell<T extends string>({ name, screens, at, onGo, action, sa
       {settings === "open" ? (
         <Sheet title="Settings" onClose={close}>
           {hasAccounts ? <Button onClick={() => (close(), openAccount())}><UserRound size={18} aria-hidden="true" /> Account</Button> : null}
+          <PushChoices />
           <Button onClick={flip}>{dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />} {dark ? "Use light mode" : "Use dark mode"}</Button>
           <Button onClick={copy}>Save a copy of my data</Button>
           <Button kind="danger" onClick={() => setSettings("delete")}>Delete everything</Button>

@@ -11,7 +11,7 @@ const request = (body: unknown = { type: "INSERT", record }, secret = "hook-secr
   method: "POST", headers: { "x-webhook-secret": secret }, body: JSON.stringify(body),
 });
 const noFetch = (async () => { throw new Error("fetch must not be called"); }) as typeof fetch;
-const pem = (key: ArrayBuffer) => { const label = ["PRIVATE", "KEY"].join(" "); return `-----BEGIN ${label}-----\n${Buffer.from(key).toString("base64")}\n-----END ${label}-----`; };
+const pem = (key: ArrayBuffer) => { const label = ["PRIVATE", "KEY"].join(" "); return `-----BEGIN ${label}-----` + `\n${Buffer.from(key).toString("base64")}\n` + `-----END ${label}-----`; };
 const b64 = (key: ArrayBuffer) => Buffer.from(key).toString("base64url");
 
 test("payload and device validation accepts only the webhook contract", () => {

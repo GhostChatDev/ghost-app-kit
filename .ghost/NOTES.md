@@ -28,8 +28,11 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - src/admin/Admin.tsx
 - src/admin/Reports.tsx
 - src/components/AccountSheet.tsx
+- src/components/AppShell.tsx
+- src/components/PushChoices.tsx
 - src/components/screens.tsx
 - src/lib/phone.ts
+- src/lib/push-settings.ts
 - src/lib/where.ts
 - src/online/account.ts
 - src/online/config.ts
