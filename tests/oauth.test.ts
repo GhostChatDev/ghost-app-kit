@@ -61,7 +61,7 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
   const opened: string[] = [];
   const openUrl = async (u: string) => { opened.push(u); };
   let webOpts: { redirectTo: string; skipBrowserRedirect: boolean } | null = null;
-  let pendingMarked: PendingAuth | null = null;
+  const pending: { value: PendingAuth | null } = { value: null };
   await startOAuth({
     provider: "google",
     phone: false,
@@ -81,11 +81,11 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
     redirectTo: "com.kim.lists://auth-callback",
     isEnabled: async () => true,
     authorize: async () => ({ url: "https://auth.example/apple" }),
-    markPending: (p) => { pendingMarked = p; },
+    markPending: (p) => { pending.value = p; },
     openUrl,
   });
   assert.deepEqual(opened, ["https://auth.example/apple"]);
-  assert.equal(pendingMarked?.provider, "apple");
+  assert.equal(pending.value?.provider, "apple");
 
   await assert.rejects(
     startOAuth({
