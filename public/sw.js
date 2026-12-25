@@ -19,6 +19,57 @@ const keep = async (req, res) => {
   return res;
 };
 
+// Only a same-origin relative path ("/…", no "//host") may become a link.
+const safeUrl = (url) => (typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : "/");
+
+self.addEventListener("push", (e) => {
+  let data = null;
+  try {
+    data = e.data?.json();
+  } catch {
+    data = null; // not JSON: say nothing rather than show a broken notice
+  }
+  if (!data || typeof data !== "object") return;
+  const { id, title, text, url } = data;
+  if (typeof title !== "string" || !title || typeof text !== "string") return;
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: text,
+      tag: typeof id === "string" && id ? id : undefined,
+      data: { url: safeUrl(url) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(safeUrl(e.notification.data?.url), location.origin).href;
+  e.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const sameOrigin = windows.find((c) => {
+        try {
+          return new URL(c.url).origin === location.origin;
+        } catch {
+          return false;
+        }
+      });
+      if (sameOrigin) {
+        if ("focus" in sameOrigin) await sameOrigin.focus();
+        if ("navigate" in sameOrigin) {
+          try {
+            await sameOrigin.navigate(url);
+            return;
+          } catch {
+            /* closed mid-click: open a fresh window below */
+          }
+        } else return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (e) => {
   const { request: req } = e;
   const url = new URL(req.url);
