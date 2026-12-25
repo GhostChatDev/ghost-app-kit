@@ -6,14 +6,14 @@ Written by Ghost Code from the task's records after each save.
 Google and Apple buttons show only when enabled and stay hidden by default; Web and phone redirect/sign-in paths work with stand-ins and fail cleanly on cancel/error; Same-email users keep their saved data (verified/explained with tests and ONLINE.md); ONLINE.md has step-by-step setup for both Googl
 
 ## Done
-- Read PLAN.md, ONLINE.md, online auth files, and tests
-- Update config, words, and redirect/OAuth service logic
-- Add Google and Apple buttons to AccountSheet and callback handling
-- Add tests for config flags, error wording, redirect, and account linking
-- Update ONLINE.md and tick Part 3 in PLAN.md
+- (nothing was ticked off yet when this was saved)
 
 ## Left
-- Commit, verify checks pass, and review line count (in progress: its work so far is in this save, not checked yet)
+- Fix OAuth callback state/PKCE binding and repeated error clearing (in progress: its work so far is in this save, not checked yet)
+- Check provider enabled status before redirecting via /auth/v1/settings
+- Document/wire Capacitor App & Browser plugins for phone OAuth
+- Replace hard-coded same-email test with real account-linking behaviour test
+- Run tests, build, and check_ci; report each review point
 
 ## Decisions
 - Existing sign-in code changes may pause for user approval if flagged by Ghost Code

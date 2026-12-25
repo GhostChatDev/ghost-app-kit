@@ -14,6 +14,7 @@ const put = (c: Partial<State>) => { state = { ...state, ...c }; ears.forEach((f
 export const useAccount = () => useSyncExternalStore((f) => (ears.add(f), () => ears.delete(f)), () => state, () => state);
 export const openAccount = () => put({ open: "account", authError: "" });
 export const closeAccount = () => put({ open: "", authError: "" });
+export const clearAuthError = () => put({ authError: "" });
 
 let service: Promise<Service> | null = null;
 export const getService = () => (service ??= import("./service.ts").then(({ connect }) => {

@@ -3,7 +3,7 @@ import type { Saves } from "./sync.ts";
 import { authRedirect, homeAddress, isPhone } from "../lib/where.ts";
 import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
-import { finishOAuth, startOAuth, type Provider } from "./oauth.ts";
+import { checkProviderEnabled, finishOAuth, hasPendingAuth, PENDING_KEY, startOAuth, type Provider } from "./oauth.ts";
 
 export type { Provider };
 
@@ -81,12 +81,13 @@ const ok = <T extends { error: Err }>(r: T): T => {
 };
 
 export function connect(): Service {
-  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } }); // account.ts tries again by itself
+  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: isPhone ? "pkce" : "implicit" }, db: { retry: false } }); // phone uses PKCE to bind callbacks; web keeps implicit for email recovery
   const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? "") } : null);
   const home = homeAddress();
+  const capPlugins = () => (window as { Capacitor?: { Plugins?: { App?: { addListener?: unknown }; Browser?: { open?: (o: { url: string }) => Promise<void> } } } }).Capacitor?.Plugins;
   const openPhoneUrl = async (url: string) => {
-    const cap = (window as { Capacitor?: { Plugins?: { Browser?: { open?: (o: { url: string }) => Promise<void> } } } }).Capacitor;
-    if (cap?.Plugins?.Browser?.open) return cap.Plugins.Browser.open({ url });
+    const open = capPlugins()?.Browser?.open;
+    if (open) return open({ url });
     location.assign(url);
   };
   return {
@@ -99,11 +100,14 @@ export function connect(): Service {
           provider,
           phone: isPhone,
           scheme: ONLINE.redirectScheme,
+          hasAppPlugin: Boolean(capPlugins()?.App?.addListener),
           redirectTo: authRedirect(isPhone, ONLINE.redirectScheme),
+          isEnabled: () => checkProviderEnabled(provider, ONLINE.url, ONLINE.key),
           authorize: async (p, opts) => {
             const r = await db.auth.signInWithOAuth({ provider: p, options: opts });
             return { url: r.data?.url, error: r.error };
           },
+          markPending: (p) => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } },
           openUrl: openPhoneUrl,
         });
       } catch (e) {
@@ -112,7 +116,8 @@ export function connect(): Service {
     },
     finishOAuth: async (url) => finishOAuth({
       href: url,
-      setSession: async (tokens) => void ok(await db.auth.setSession(tokens)),
+      pending: (() => { try { return hasPendingAuth(localStorage.getItem(PENDING_KEY)); } catch { return false; } })(),
+      clearPending: () => { try { localStorage.removeItem(PENDING_KEY); } catch { /* storage blocked */ } },
       exchangeCode: async (code) => void ok(await db.auth.exchangeCodeForSession(code)),
     }).catch((e) => { throw e instanceof Trouble ? e : new Trouble((e as Error).message || "oauth_failed"); }),
     signOut: async () => void ok(await db.auth.signOut({ scope: "local" })),

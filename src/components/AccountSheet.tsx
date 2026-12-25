@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { getService, leave, removeAccount, syncAll, useAccount } from "../online/account.ts";
+import { clearAuthError, getService, leave, removeAccount, syncAll, useAccount } from "../online/account.ts";
 import { authProviders } from "../online/config.ts";
 import { providerLabel, type Provider } from "../online/oauth.ts";
 import type { Person } from "../online/service.ts";
@@ -24,7 +24,7 @@ export type Doing = {
 const real: Doing = {
   signIn: async (e, p) => (await getService()).signIn(e, p),
   signUp: async (e, p, n) => (await getService()).signUp(e, p, n),
-  signInWithProvider: async (p) => (await getService()).signInWithProvider(p),
+  signInWithProvider: async (p) => { clearAuthError(); return (await getService()).signInWithProvider(p); },
   forgot: async (e) => (await getService()).forgot(e),
   setPassword: async (p) => (await getService()).setPassword(p),
   rename: async (n) => (await getService()).rename(n),
