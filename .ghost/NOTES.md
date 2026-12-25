@@ -9,10 +9,10 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - Check the newest commit and get starting test and build numbers
 - Fixes 1, 5 and 6: phone sign-in, known push services, open room
 - Fixes 2, 3 and 4: notice clean-up, booking time zone, sending limits
+- Fix 7 and wording in ONLINE.md and PLAN.md
 
 ## Left
-- Fix 7 and wording in ONLINE.md and PLAN.md (in progress: its work so far is in this save, not checked yet)
-- Take each fix out, show its test fails, put it back
+- Take each fix out, show its test fails, put it back (in progress: its work so far is in this save, not checked yet)
 - Whole test suite, build and GitHub checks on the newest commit
 
 ## Decisions

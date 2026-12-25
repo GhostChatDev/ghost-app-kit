@@ -81,7 +81,7 @@ test("web messages are never sent to an unknown address", async () => {
   const web = (async (url: string) => (called.push(url), new Response())) as unknown as typeof fetch;
   for (const endpoint of ["https://evil.example/x", "https://fcm.googleapis.com.evil.example/x", "http://fcm.googleapis.com/x"]) {
     const device: Device = { id: "1", platform: "web", endpoint, keys: { p256dh: "x", auth: "x" } };
-    await sendWeb(device, "{}", {} as Env, web).catch(() => undefined);
+    await assert.rejects(sendWeb(device, "{}", {} as Env, web), /Unknown push service/);
   }
   assert.deepEqual(called, []);
 });
