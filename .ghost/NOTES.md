@@ -8,10 +8,10 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 ## Done
 - Read Part 4 and the project rules
 - Add push database, sender, browser and phone registration
+- Connect booking notices to the server
 
 ## Left
-- Connect booking notices to the server (in progress: its work so far is in this save, not checked yet)
-- Add setup documentation and PLAN.md completion
+- Add setup documentation and PLAN.md completion (in progress: its work so far is in this save, not checked yet)
 - Run full checks and fix failures
 - Commit and verify pull request #8
 
