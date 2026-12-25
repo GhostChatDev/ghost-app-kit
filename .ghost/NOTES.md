@@ -47,6 +47,7 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - src/templates/blog/index.tsx
 - src/templates/notes/Photo.tsx
 - src/templates/notes/index.tsx
+- src/templates/notes/trash.ts
 - src/templates/shop/index.tsx
 - src/web/built.tsx
 - src/web/design.ts
@@ -56,5 +57,6 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - supabase/photos.sql
 - tests/admin.test.ts
 - tests/content.test.ts
+- tests/note-trash.test.ts
 - tests/pay-saved.test.ts
 - tests/remove-account.test.ts
