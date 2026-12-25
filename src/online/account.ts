@@ -3,7 +3,7 @@ import { useStored } from "../lib/stored.ts";
 import { phoneAuth, phonePush } from "../lib/phone.ts";
 import { ONLINE, hasAccounts } from "./config.ts";
 import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
-import { releasePush, renewPush } from "./push.ts";
+import { dropPush, releasePush, renewPush } from "./push.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
 import { callbackError } from "./words.ts";
@@ -22,9 +22,12 @@ let service: Promise<Service> | null = null;
 export const getService = () => (service ??= import("./service.ts").then(({ connect }) => {
   const s = connect();
   s.watch((who, what) => {
-    const other = who?.id !== state.who?.id;
+    const other = who?.id !== state.who?.id, first = !state.ready;
     put({ who, ready: true, ...(what ? { open: what } : {}) });
-    if (who && other) setTimeout(() => { void syncAll(); void renewStoredPush(who.id); }); // never inside the service's own callback: it would wait for itself
+    if (first || other) setTimeout(() => { // never inside the service's own callback: it would wait for itself
+      if (who && other) void syncAll();
+      void dropStrangersPush(who?.id).then(() => { if (who && other) void renewStoredPush(who.id); });
+    });
   });
   return s;
 }));
@@ -60,6 +63,16 @@ export const syncAll = async () => (await Promise.all([...kept.keys()].map(syncO
 // This device's push choices belong to the person who made them, so they go when that person does.
 export const PUSH_KEY = "push:v1";
 const keptPush = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null"); } catch { return null; } };
+// A sign-in that expired or was revoked never ran leave(), and someone else may sign in over it. Either way this
+// device stops getting the saved person's messages. Their choices stay, so signing in again turns them back on.
+async function dropStrangersPush(who: string | undefined) {
+  try {
+    const kept = keptPush();
+    if (!kept?.person || kept.person === who || !(kept.endpoint || kept.chat || kept.bookings)) return;
+    const native = await phonePush();
+    if (state.who?.id !== kept.person) await dropPush(native); // unless they signed back in meanwhile
+  } catch { /* nothing more this device can do now: the next time the app opens tries again */ }
+}
 async function renewStoredPush(person: string) {
   try {
     const kept = keptPush();
@@ -68,7 +81,7 @@ async function renewStoredPush(person: string) {
     const endpoint = await renewPush(db, kept, person, ONLINE.pushPublicKey, native);
     if (!endpoint) return;
     const now = keptPush(); // switched off or signed out while this ran: don't turn it back on
-    if (now?.person === person && (now.chat || now.bookings)) localStorage.setItem(PUSH_KEY, JSON.stringify({ ...now, endpoint }));
+    if (state.who?.id === person && now?.person === person && (now.chat || now.bookings)) localStorage.setItem(PUSH_KEY, JSON.stringify({ ...now, endpoint }));
     else await releasePush(db, endpoint, native);
   } catch { /* no connection: the next time the app opens tries again */ }
 }

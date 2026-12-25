@@ -83,6 +83,12 @@ export async function disablePush(db: PushClient, endpoint?: string): Promise<vo
   if (current) await checked(db.from("push_devices").delete().eq("endpoint", current).eq("person", user.id));
   await subscription?.unsubscribe();
 }
+// This device forgets its own registration without the server, which needs no sign-in: the push service then
+// refuses the next message and the server removes the row.
+export async function dropPush(native: { drop(): Promise<void> } | null): Promise<void> {
+  if (native) await native.drop();
+  else await (await browserSubscription())?.unsubscribe();
+}
 // Signing out: this device must stop getting that person's messages. Without a connection the registration on the
 // device itself is dropped, so the push service refuses the next message and the server then removes the row.
 export async function releasePush(db: PushClient, endpoint: string, native: { disable(db: PushClient, endpoint?: string): Promise<void>; drop(): Promise<void> } | null): Promise<void> {
@@ -91,8 +97,7 @@ export async function releasePush(db: PushClient, endpoint: string, native: { di
     else await disablePush(db, endpoint);
   } catch {
     try {
-      if (native) await native.drop();
-      else await (await browserSubscription())?.unsubscribe();
+      await dropPush(native);
     } catch { /* nothing more this device can do; signing out goes on */ }
   }
 }
