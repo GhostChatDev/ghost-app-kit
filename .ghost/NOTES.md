@@ -21,8 +21,14 @@ Block a person hides words both ways in Postgres and UI; Report a message with r
 - Total code changes (excluding tests and docs) are kept under 400 lines in one pull request
 
 ## Files touched
+- ONLINE.md
+- PLAN.md
+- src/admin/Admin.tsx
+- src/admin/Reports.tsx
 - src/components/screens.tsx
 - src/online/service.ts
 - src/online/words.ts
+- src/templates/chat/index.tsx
+- src/templates/chat/logic.ts
 - supabase/chat-safety.sql
 - tests/chat-safety.test.ts

@@ -54,11 +54,13 @@ One person's things: up to 2 MB of text for each app. Pictures and files don't b
 Another service? Only `src/online/service.ts` knows about Supabase: write the same functions for yours.
 
 ## Chat between people
-For the `chat` template. Do steps 1 to 6 first. Then in **SQL Editor** paste everything from [supabase/chat.sql](supabase/chat.sql) and press **Run**.
+For the `chat` template. Do steps 1 to 6 first. Then in **SQL Editor** paste everything from [supabase/chat.sql](supabase/chat.sql), press **Run**, then do the same with [supabase/admin.sql](supabase/admin.sql) and [supabase/chat-safety.sql](supabase/chat-safety.sql) (all are safe to run again).
 
 Someone makes a room and sends its invite; only people with the invite can read it. New words show within about four seconds while the app is open. There is no sign on a closed app when someone writes: that needs a server that sends push messages, which isn't in this kit. When the last person leaves, the room and everything in it is deleted.
 
-Anyone with the invite gets in, and there is no way yet to take someone out or to report a person. For a family or a team that's fine. For strangers it isn't: stores and many countries then ask for reporting and blocking.
+The person who made a room runs it; if they leave or delete their account, the earliest remaining member takes over. Inside a room, anyone can block a person (hiding words both ways) or report a message with a reason; admins read reports on `/#/admin` under **Reports** and can remove the message or remove the person from that room. The room owner can remove and keep someone out, or make a new invite code so the old one stops working.
+
+This was tested against a local Postgres stand-in, **not** yet with a real Supabase project or real strangers. For a family or a team that's fine; test it with a real project and your own moderation habits before opening it to strangers.
 
 ## Not in here
 Signing in with Google or Apple, shared lists, and files. Paying is in [PAY.md](PAY.md).
