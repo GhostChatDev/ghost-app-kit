@@ -21,20 +21,21 @@ const checked = async (call: PromiseLike<{ error?: { message?: string } | null }
   if (result?.error) throw new Error(result.error.message || "Could not save push messages.");
 };
 
-// A token identifies one physical app installation. A global endpoint conflict also
-// moves a shared registration to the latest account instead of leaving it with the old one.
+// The token identifies one app installation, and the listener is removed after this registration.
 export async function registerNativePush(plugin: PushPlugin, platform: PushPlatform, db: PushDb, prefs: { chat: boolean; bookings: boolean }): Promise<string> {
   const permission = await plugin.requestPermissions();
   if (permission.receive !== "granted") throw new Error("This phone does not allow push messages. You can change that in its settings.");
   const person = await personOf(db), kind = platform === "ios" ? "apns" : "fcm";
   let listening: { remove(): Promise<void> } | undefined, timeout: ReturnType<typeof setTimeout> | undefined;
+  let resolveToken!: (token: string) => void;
   try {
     const token = new Promise<string>((resolve, reject) => {
+      resolveToken = resolve;
       timeout = setTimeout(() => reject(new Error("The phone did not return a push registration. Check its push setup and try again.")), 15_000);
-      void plugin.addListener("registration", ({ value }) => resolve(value)).then((handle) => { listening = handle; }, reject);
     });
+    const added = plugin.addListener("registration", ({ value }) => resolveToken(value));
+    const endpoint = await Promise.race([token, added.then(async (handle) => { listening = handle; return token; })]);
     await plugin.register();
-    const endpoint = await token;
     if (!endpoint) throw new Error("The phone returned an empty push registration.");
     await checked(db.from("push_devices").upsert({ person, platform: kind, endpoint, chat: prefs.chat, bookings: prefs.bookings }, { onConflict: "endpoint" }));
     return endpoint;
