@@ -57,7 +57,7 @@ Part 3 was tested with unit tests and stand-ins, not yet with real Google, Apple
 Look at first: `src/components/AccountSheet.tsx`, `src/online/service.ts`, `src/lib/where.ts`. Check Apple's current rules about offering its sign in next to others.
 
 ## Part 4. Push messages
-- [x] A message arrives when the app is closed: a new chat message, a new booking
+- [x] A message arrives when the app is closed: a new chat message, a new booking (the owner makes bookings, so the owner's own devices get it)
 - [x] People choose what they get, and can turn it off
 - [x] Nobody gets a message about a room they left or a person they blocked
 - [x] The sender runs on the server, and its secret stays there

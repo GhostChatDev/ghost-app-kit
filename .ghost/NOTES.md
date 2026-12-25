@@ -7,11 +7,11 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 
 ## Done
 - Check the newest commit and get starting test and build numbers
+- Fixes 1, 5 and 6: phone sign-in, known push services, open room
+- Fixes 2, 3 and 4: notice clean-up, booking time zone, sending limits
 
 ## Left
-- Fixes 1, 5 and 6: phone sign-in, known push services, open room (in progress: its work so far is in this save, not checked yet)
-- Fixes 2, 3 and 4: notice clean-up, booking time zone, sending limits
-- Fix 7 and wording in ONLINE.md and PLAN.md
+- Fix 7 and wording in ONLINE.md and PLAN.md (in progress: its work so far is in this save, not checked yet)
 - Take each fix out, show its test fails, put it back
 - Whole test suite, build and GitHub checks on the newest commit
 
@@ -22,6 +22,7 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 ## Files touched
 - .env.example
 - ONLINE.md
+- PLAN.md
 - public/sw.js
 - scripts/phone.ts
 - src/lib/phone.ts
@@ -39,4 +40,6 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - supabase/functions/push/push.ts
 - supabase/push.sql
 - tests/phone-parts.test.ts
+- tests/push-fixes.test.ts
 - tests/push-review.test.ts
+- tests/push-server.test.ts

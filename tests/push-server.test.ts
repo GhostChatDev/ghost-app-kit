@@ -50,7 +50,7 @@ async function configured() {
     APNS_KEY_ID: "key-id", APNS_TEAM_ID: "team-id", APNS_PRIVATE_KEY: pem(await crypto.subtle.exportKey("pkcs8", apns.privateKey)),
   };
   const devices: Device[] = [
-    { id: "web", platform: "web", endpoint: "https://push.example/device", keys: { p256dh: b64(await crypto.subtle.exportKey("raw", browser.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16)).buffer) } },
+    { id: "web", platform: "web", endpoint: "https://updates.push.services.mozilla.com/device", keys: { p256dh: b64(await crypto.subtle.exportKey("raw", browser.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16)).buffer) } },
     { id: "fcm", platform: "fcm", endpoint: "registration", keys: {} },
     { id: "apns", platform: "apns", endpoint: "device-token", keys: {} },
   ];
@@ -64,7 +64,7 @@ test("one notice fans out to Web Push, FCM and APNs with authorized REST access"
     const url = String(input); calls.push({ url, init });
     if (url.startsWith("https://db.example/rest/v1/")) return Response.json(devices);
     if (url === "https://oauth2.googleapis.com/token") return Response.json({ access_token: "oauth-token", expires_in: 3600 });
-    return new Response(null, { status: url.startsWith("https://push.example/") ? 201 : 200 });
+    return new Response(null, { status: url.startsWith("https://updates.push.services.mozilla.com/") ? 201 : 200 });
   }) as typeof fetch;
   const response = await answer(request(), env, web, 1_700_000_000_000);
   assert.equal(response.status, 200);
@@ -74,7 +74,7 @@ test("one notice fans out to Web Push, FCM and APNs with authorized REST access"
   const headers = calls[0].init!.headers as Record<string, string>;
   assert.equal(headers.apikey, "service-key");
   assert.equal(headers.Authorization, "Bearer service-key");
-  const browser = calls.find((call) => call.url === "https://push.example/device")!;
+  const browser = calls.find((call) => call.url === "https://updates.push.services.mozilla.com/device")!;
   const native = calls.find((call) => call.url.includes("fcm.googleapis.com"))!;
   const apple = calls.find((call) => call.url.includes("api.push.apple.com"))!;
   assert.match((browser.init!.headers as Record<string, string>).Authorization, /^vapid t=.+, k=/);
