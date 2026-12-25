@@ -46,8 +46,12 @@ export const MOST = { sections: 24, items: 40, text: 4000, long: 20000, pages: 2
 // ---- Always good data -------------------------------------------------------------------------------------------
 const text = (v: unknown, most = MOST.text) => (typeof v === "string" ? v.slice(0, most) : "");
 const rec = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-// Pictures come from the kit's drawings, from this project (pictures/...), or are carried inside the design itself.
-export const goodSrc = (s: string) => /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s) || /^pictures\/[a-z0-9-]+\.(webp|png|jpg)$/.test(s);
+// Pictures come from the kit's drawings, from this project (pictures/...), are carried inside the design itself, or
+// are public photos added on the admin page (ADMIN.md).
+const UPLOADED = /^(https:\/\/[a-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)\/storage\/v1\/object\/public\/public-photos\/[a-z0-9-]+\.(webp|png|jpg)$/;
+export const goodSrc = (s: string) => /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s) || /^pictures\/[a-z0-9-]+\.(webp|png|jpg)$/.test(s) || UPLOADED.test(s);
+// The address a browser loads a picture from. `base` is where the website lives.
+export const srcOf = (src: string, base: string) => (/^(data:|https?:)/.test(src) ? src : base + src);
 export function picture(v: unknown): Art | null {
   const o = rec(v), src = typeof o.src === "string" && goodSrc(o.src) ? o.src : undefined;
   if (!src && typeof o.art !== "string") return null;
