@@ -3,25 +3,25 @@
 Written by Ghost Code from the task's records after each save.
 
 ## Goal
-Google and Apple buttons show only when enabled and stay hidden by default; Web and phone redirect/sign-in paths work with stand-ins and fail cleanly on cancel/error; Same-email users keep their saved data (verified/explained with tests and ONLINE.md); ONLINE.md has step-by-step setup for both Googl
+Part 4 is implemented; its tests, npm test, npm run build and npm run check -- --mine pass on the latest commit.
 
 ## Done
-- (nothing was ticked off yet when this was saved)
+- Read Part 4 and the project rules
 
 ## Left
-- Fix phone OAuth client (PKCE isolation), plugin bridge, and browser cancel detection (in progress: its work so far is in this save, not checked yet)
-- Add URL-scheme registration helper and exact steps in scripts/phone.ts and ONLINE.md
-- Update tests/oauth.test.ts for real plugin bridge, browser cancel, and separate PKCE client
-- Run tests, commit, and verify check_ci passes
+- Add push database, sender, browser and phone registration (in progress: its work so far is in this save, not checked yet)
+- Connect chat and booking notices to the server
+- Add tests and setup documentation
+- Run checks and fix any failures
+- Commit and verify the pull request checks
 
 ## Decisions
-- Existing sign-in code changes may pause for user approval if flagged by Ghost Code
-- No external packages added unless already in package.json
-- Phone apps use a custom URL scheme redirect when running inside a native shell (we will check src/lib/where.ts)
-- Use Supabase OAuth (signInWithOAuth / URL callback handling) matching the repo's existing online service pattern
+- I’ll keep the existing app style and avoid unrelated changes.
+- Part 4 means the next section in PLAN.md, after the completed sign-in work.
 
 ## Files touched
 - .env.example
+- .github/workflows/ghost-screenshots.yml
 - ONLINE.md
 - PLAN.md
 - scripts/phone.ts
@@ -38,6 +38,9 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 - src/online/words.ts
 - src/templates/chat/index.tsx
 - src/templates/chat/logic.ts
+- supabase/chat-push.sql
 - supabase/chat-safety.sql
+- supabase/push.sql
 - tests/chat-safety.test.ts
 - tests/oauth.test.ts
+- tests/push-server.test.ts

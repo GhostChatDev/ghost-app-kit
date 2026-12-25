@@ -4,7 +4,7 @@ declare room_name text;
 begin
   select name into room_name from public.rooms where id = new.room;
   insert into public.push_notices (person, kind, title, text, url)
-  select m.person, 'chat', left(room_name, 200), left(new.name || ': ' || new.text, 4000), '/#/rooms/' || new.room::text
+  select m.person, 'chat', left(regexp_replace(room_name, '[[:cntrl:]]+', ' ', 'g'), 200), left(regexp_replace(new.name || ': ' || new.text, '[[:cntrl:]]+', ' ', 'g'), 300), '/#/rooms/' || new.room::text
   from public.members m where m.room = new.room and m.person <> new.person and public.can_see(m.person, new.person);
   return null;
 end $$;

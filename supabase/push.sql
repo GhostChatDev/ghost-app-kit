@@ -36,10 +36,20 @@ create index if not exists push_notices_person on public.push_notices (person, m
 
 -- The service role uses this for delivery; ordinary signed-in people cannot list device tokens.
 create or replace view public.push_deliveries with (security_invoker = false) as
-select n.id as notice_id, d.id, d.platform, d.endpoint, jsonb_strip_nulls(jsonb_build_object('p256dh', d.p256dh, 'auth', d.auth)) as keys
+select n.id as notice_id, d.id::text as id, d.platform, d.endpoint, jsonb_strip_nulls(jsonb_build_object('p256dh', d.p256dh, 'auth', d.auth)) as keys
 from public.push_devices d join public.push_notices n on n.person = d.person
 where case n.kind when 'chat' then d.chat else d.bookings end;
 revoke all on public.push_deliveries from anon, authenticated;
+
+-- Expired registrations are removed through this view by the service role only.
+create or replace function public.delete_push_device() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.push_devices where id = old.id::bigint;
+  return old;
+end $$;
+revoke all on function public.delete_push_device() from public, anon, authenticated;
+drop trigger if exists delete_push_device on public.push_deliveries;
+create trigger delete_push_device instead of delete on public.push_deliveries for each row execute function public.delete_push_device();
 
 -- Tell the Edge Function only after the notice is safely stored. Payload and secret are checked again there.
 create or replace function public.send_push_notice() returns trigger language plpgsql security definer set search_path = '' as $$
