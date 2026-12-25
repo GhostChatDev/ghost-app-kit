@@ -46,6 +46,9 @@ test("the server sends nothing to a device whose sign-in was ended or has run ou
   assert.equal(await reached(), 1, "signing in again on the device turns it back on");
   await db.exec("update auth.sessions set not_after = now() - interval '1 minute'");
   assert.equal(await reached(), 0, "run out");
+  // A project whose database may not read its sign-ins keeps sending, as before this check, instead of going silent.
+  await db.exec("create role stranger; grant usage, create on schema public to stranger; alter function public.push_signed_in(uuid) owner to stranger");
+  assert.equal(await reached(), 1, "no access to the sign-ins: messages still go out");
   await db.close();
 });
 

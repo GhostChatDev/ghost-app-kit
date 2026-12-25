@@ -52,6 +52,7 @@ create or replace function public.push_signed_in(session_of uuid) returns boolea
 begin
   if session_of is null or to_regclass('auth.sessions') is null then return true; end if;
   return exists (select 1 from auth.sessions s where s.id = session_of and (s.not_after is null or s.not_after > now()));
+exception when insufficient_privilege then return true; -- may not read the sign-ins: keep sending rather than go silent
 end $$;
 revoke all on function public.push_signed_in(uuid) from public, anon, authenticated;
 do $$ begin
