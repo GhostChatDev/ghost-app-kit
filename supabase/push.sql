@@ -4,7 +4,7 @@ create table if not exists public.push_devices (
   id bigint generated always as identity primary key,
   person uuid not null references auth.users (id) on delete cascade,
   platform text not null check (platform in ('web', 'fcm', 'apns')),
-  endpoint text not null check (length(endpoint) between 1 and 4096),
+  endpoint text not null unique check (length(endpoint) between 1 and 4096),
   p256dh text,
   auth text,
   chat boolean not null default true,
@@ -13,6 +13,11 @@ create table if not exists public.push_devices (
   unique (person, platform, endpoint),
   check (platform <> 'web' or (length(p256dh) > 0 and length(auth) > 0))
 );
+-- One physical registration belongs to one account, including on a shared browser.
+-- Existing installations keep the newest row before adding the endpoint rule.
+delete from public.push_devices older using public.push_devices newer
+where older.endpoint = newer.endpoint and (older.changed_at, older.id) < (newer.changed_at, newer.id);
+create unique index if not exists push_devices_endpoint_key on public.push_devices (endpoint);
 alter table public.push_devices enable row level security;
 revoke all on public.push_devices from anon, authenticated;
 grant select, insert, update, delete on public.push_devices to authenticated;

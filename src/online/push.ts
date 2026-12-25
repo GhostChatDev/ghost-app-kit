@@ -7,7 +7,7 @@
 export type PushPreferences = { chat: boolean; bookings: boolean };
 
 // The default: both kinds on.
-export const defaultPushPreferences: PushPreferences = { chat: true, bookings: true };
+export const defaultPushPreferences: PushPreferences = { chat: false, bookings: false };
 export const DEFAULT_PUSH_PREFERENCES = defaultPushPreferences;
 
 // The least this file needs from the signed-in client (the real Supabase
@@ -102,21 +102,20 @@ export async function enablePush(db: PushClient, vapidPublicKey: string, prefs: 
         chat: prefs.chat,
         bookings: prefs.bookings,
       },
-      { onConflict: "person,platform,endpoint" },
+      { onConflict: "endpoint" },
     ),
   );
   return "on";
 }
 
-// Turns push off for this browser: deletes this browser's row, then drops the
-// browser subscription itself. No subscription here: nothing to do.
-export async function disablePush(db: PushClient): Promise<void> {
-  const subscription = await browserSubscription();
-  if (!subscription) return;
+// Turns push off for this browser: removes its server-side registration even when
+// the browser subscription was already cleared, then drops the subscription itself.
+export async function disablePush(db: PushClient, endpoint?: string): Promise<void> {
   const user = (await db.auth.getUser()).data.user;
-  const removal = db.from("push_devices").delete().eq("endpoint", subscription.endpoint);
-  await checked(user ? removal.eq("person", user.id) : removal);
-  await subscription.unsubscribe();
+  if (!user) throw new Error("Sign in to turn off push messages.");
+  const subscription = await browserSubscription(), current = endpoint ?? subscription?.endpoint;
+  if (current) await checked(db.from("push_devices").delete().eq("endpoint", current).eq("person", user.id));
+  await subscription?.unsubscribe();
 }
 
 // Saves the chat/bookings choices on this person's device rows.
