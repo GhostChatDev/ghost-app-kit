@@ -24,7 +24,7 @@ test("notes: a failed removal is tried again, and only by its owner", async () =
   bin(b, [note("me/a.webp")]);
   await sweep(b, () => [], async () => { throw new Error("offline"); }, "me");
   await sweep(b, () => [], async (p) => void gone.push(p), "other");
-  assert.deepEqual(gone, []);
+  assert.equal(gone.length, 0);
   await sweep(b, () => [], async (p) => void gone.push(p), "me");
   assert.deepEqual(gone, ["me/a.webp"]);
 });
