@@ -4,9 +4,16 @@ import { useStored } from "./stored.ts";
 
 // Reminders. In a phone app (npm run phone) the phone itself keeps them, so they come even when the app is closed.
 // On a website they only come while the page is open: no website can do more without a server, so the screen says so.
-export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void> };
+export type PhoneAuth = {
+  open(url: string): Promise<void>;
+  close(): Promise<void>;
+  onUrl(fn: (d: { url?: string }) => void): Promise<unknown> | unknown;
+  onBrowserClosed(fn: () => void): Promise<unknown> | unknown;
+};
+export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void>; auth?: PhoneAuth };
 const file = Object.values(import.meta.glob<{ connect: () => Native | null }>("../native/index.ts"))[0];
 const native: Promise<Native | null> = file ? file().then((m) => m.connect()).catch(() => null) : Promise.resolve(null);
+export const phoneAuth = async (): Promise<PhoneAuth | null> => (await native)?.auth ?? null;
 
 export type Allowed = "yes" | "ask" | "no";
 const web = (): Allowed => (typeof Notification === "undefined" ? "no" : Notification.permission === "granted" ? "yes" : Notification.permission === "denied" ? "no" : "ask");
