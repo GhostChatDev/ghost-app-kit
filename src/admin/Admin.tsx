@@ -37,7 +37,7 @@ export default function Admin() {
       <>
         {what ? <Choice label="Part" options={[["website", "Website"], ["messages", "Messages"]] as const} value={tab} onChange={setTab} /> : null}
         {/* The editor stays in place while messages are read, so an unsaved draft is not lost. */}
-        {what ? <div hidden={tab !== "website"}><Content what={what} /></div> : null}
+        {what ? <div hidden={tab !== "website"} className="admin-pane"><Content what={what} /></div> : null}
         {!what || tab === "messages" ? <Messages /> : null}
       </>
     );
