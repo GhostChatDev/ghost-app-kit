@@ -29,6 +29,8 @@ export const manifestUrlScheme = (s: string, scheme: string) => {
 };
 
 const PARTS = ["core", "cli", "android", "ios", "app", "browser", "filesystem", "local-notifications", "push-notifications", "share"].map((p) => `@capacitor/${p}@^9`);
+// Any missing part means installing again, so a phone project made before a new part gets it too.
+export const needsParts = (has: (path: string) => boolean): boolean => PARTS.some((p) => !has(`node_modules/${p.slice(0, p.lastIndexOf("@"))}`));
 const NATIVE = `import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
@@ -65,7 +67,7 @@ export const connect = (): Native | null => (!Capacitor.isNativePlatform() ? nul
   },
   push: {
     register: (db, prefs) => registerNativePush(PushNotifications, Capacitor.getPlatform(), db, prefs),
-    disable: (db, endpoint) => disableNativePush(db, endpoint),
+    disable: (db) => disableNativePush(Capacitor.getPlatform(), db),
   },
 });
 `;
@@ -102,7 +104,7 @@ async function main() {
     if (wrong) stop(`${wrong}\nChoose well: after the first upload to a store it can never change.`);
     writeFileSync("capacitor.config.json", configOf(id!, APP.name));
   } else if (id && JSON.parse(readFileSync("capacitor.config.json", "utf8")).appId !== id) stop("This app already has another id, in capacitor.config.json. Changing it makes it a new app for the stores.");
-  if (PARTS.some((part) => !existsSync(`node_modules/${part}`))) run("npm", ["install", ...PARTS]);
+  if (needsParts(existsSync)) run("npm", ["install", ...PARTS]);
   if (!existsSync("src/native/index.ts") || !readFileSync("src/native/index.ts", "utf8").includes("registerNativePush")) { mkdirSync("src/native", { recursive: true }); writeFileSync("src/native/index.ts", NATIVE); }
   run("npm", ["run", "build"]);
   let made = false;
