@@ -86,7 +86,10 @@ test("the real phone sign-in keeps the session alive: no sign-out, and getUser a
   const window = { Capacitor: { isNativePlatform: () => true }, location: new URL("https://me.example/"), localStorage, addEventListener() {}, removeEventListener() {} };
   const document = { visibilityState: "visible", addEventListener() {}, removeEventListener() {} };
   Object.assign(globalThis, { window, document, localStorage, location: window.location, __SITE__: "" });
-  const realFetch = globalThis.fetch;
+  // The sign-in library's tab-to-tab channel and refresh timer would keep this test file from ever ending.
+  const realFetch = globalThis.fetch, realChannel = globalThis.BroadcastChannel;
+  Object.assign(globalThis, { BroadcastChannel: undefined });
+  let stop = async () => {};
   globalThis.fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
     called.push(url.pathname + url.search);
@@ -100,11 +103,15 @@ test("the real phone sign-in keeps the session alive: no sign-out, and getUser a
     store.set(PENDING_KEY, JSON.stringify({ provider: "google", startedAt: Date.now() }));
     store.set("account-oauth-code-verifier", JSON.stringify("verifier"));
     await service.finishOAuth("myapp://auth-callback?code=abc");
-    const db = service.pushClient() as unknown as { auth: { getUser(): Promise<{ data: { user: { id: string } | null } }>; refreshSession(): Promise<{ error: unknown; data: { session: unknown } }> } };
+    const db = service.pushClient() as unknown as { auth: { stopAutoRefresh(): Promise<void>; getUser(): Promise<{ data: { user: { id: string } | null } }>; refreshSession(): Promise<{ error: unknown; data: { session: unknown } }> } };
+    stop = () => db.auth.stopAutoRefresh();
     assert.equal((await db.auth.getUser()).data.user?.id, id("a"));
     const again = await db.auth.refreshSession();
     assert.equal(again.error, null);
     assert.ok(again.data.session);
     assert.deepEqual(called.filter((path) => path.includes("/logout")), []);
-  } finally { globalThis.fetch = realFetch; }
+  } finally {
+    await stop();
+    Object.assign(globalThis, { fetch: realFetch, BroadcastChannel: realChannel });
+  }
 });
