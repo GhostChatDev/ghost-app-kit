@@ -10,10 +10,11 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - Fixes 1, 5 and 6: phone sign-in, known push services, open room
 - Fixes 2, 3 and 4: notice clean-up, booking time zone, sending limits
 - Fix 7 and wording in ONLINE.md and PLAN.md
+- Take each fix out, show its test fails, put it back
+- Whole test suite, build and GitHub checks on the newest commit
 
 ## Left
-- Take each fix out, show its test fails, put it back (in progress: its work so far is in this save, not checked yet)
-- Whole test suite, build and GitHub checks on the newest commit
+- (none)
 
 ## Decisions
 - I’ll keep the existing app style and avoid unrelated changes.
@@ -41,5 +42,6 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - supabase/push.sql
 - tests/phone-parts.test.ts
 - tests/push-fixes.test.ts
+- tests/push-goal.test.ts
 - tests/push-review.test.ts
 - tests/push-server.test.ts
