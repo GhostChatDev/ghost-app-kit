@@ -7,12 +7,12 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 
 ## Done
 - Read PLAN.md, ONLINE.md, online auth files, and tests
+- Update config, words, and redirect/OAuth service logic
+- Add Google and Apple buttons to AccountSheet and callback handling
+- Update ONLINE.md and tick Part 3 in PLAN.md
 
 ## Left
-- Update config, words, and redirect/OAuth service logic (in progress: its work so far is in this save, not checked yet)
-- Add Google and Apple buttons to AccountSheet and callback handling
-- Add tests for config flags, error wording, redirect, and account linking
-- Update ONLINE.md and tick Part 3 in PLAN.md
+- Add tests for config flags, error wording, redirect, and account linking (in progress: its work so far is in this save, not checked yet)
 - Commit, verify checks pass, and review line count
 
 ## Decisions
@@ -29,7 +29,9 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 - src/admin/Reports.tsx
 - src/components/AccountSheet.tsx
 - src/components/screens.tsx
+- src/lib/where.ts
 - src/online/account.ts
+- src/online/config.ts
 - src/online/oauth.ts
 - src/online/service.ts
 - src/online/words.ts

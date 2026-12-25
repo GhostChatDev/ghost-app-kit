@@ -15,7 +15,8 @@ test("providers stay hidden by default and appear only when switched on", () => 
   assert.deepEqual(authProviders(providersFrom({ VITE_AUTH_APPLE: "1" })), ["apple"]);
   assert.deepEqual(authProviders(providersFrom({ VITE_AUTH_GOOGLE: "yes", VITE_AUTH_APPLE: "ON", VITE_AUTH_REDIRECT_SCHEME: "Com.MyApp.Lists://" })), ["google", "apple"]);
   assert.equal(providersFrom({ VITE_AUTH_REDIRECT_SCHEME: "Com.MyApp.Lists://" }).redirectScheme, "com.myapp.lists");
-  assert.equal(providersFrom({ VITE_AUTH_REDIRECT_SCHEME: "javascript:alert(1)" }).redirectScheme, "javascript");
+  assert.equal(providersFrom({ VITE_AUTH_REDIRECT_SCHEME: "javascript:alert(1)" }).redirectScheme, "");
+  assert.equal(providersFrom({ VITE_AUTH_REDIRECT_SCHEME: "https://evil.example" }).redirectScheme, "");
   assert.equal(providersFrom({ VITE_AUTH_REDIRECT_SCHEME: "123bad" }).redirectScheme, "");
   assert.equal(providerLabel("google"), "Continue with Google");
   assert.equal(providerLabel("apple"), "Continue with Apple");

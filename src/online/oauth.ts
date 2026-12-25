@@ -40,8 +40,8 @@ export function oauthErrorCode(err: { code?: string; name?: string; message?: st
   if (err.name === "AuthRetryableFetchError" || /fetch|network|load failed/i.test(err.message ?? "")) return "offline";
   if (/provider.*(not enabled|disabled)/i.test(raw)) return "provider_disabled";
   if (/cancel|access_denied/i.test(raw)) return "auth_cancelled";
-  if (/already.*(linked|exists)|different.*user|identity.*already/i.test(raw)) return "identity_already_exists";
   if (/email.*(exists|conflict|not verified|unverified)/i.test(raw)) return "email_conflict";
+  if (/identity.*already|already.*linked|different.*user/i.test(raw)) return "identity_already_exists";
   return err.code || "oauth_failed";
 }
 

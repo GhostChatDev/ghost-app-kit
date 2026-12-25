@@ -51,8 +51,8 @@ export function callbackError(href: string): string {
   if (!code && !err && !desc) return "";
   if (code === "otp_expired") return "otp_expired";
   if (err === "access_denied" || /cancel/i.test(desc)) return "auth_cancelled";
-  if (/already.*(linked|exists)|different.*user|identity.*already/i.test(`${code} ${desc}`)) return "identity_already_exists";
   if (/email.*(exists|conflict|not verified|unverified)/i.test(`${code} ${desc}`)) return "email_conflict";
+  if (/identity.*already|already.*linked|different.*user/i.test(`${code} ${desc}`)) return "identity_already_exists";
   if (code && WHY[code]) return code;
   if (err && WHY[err]) return err;
   return "oauth_failed";
