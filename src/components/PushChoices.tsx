@@ -8,7 +8,7 @@ import { ONLINE, hasAccounts } from "../online/config.ts";
 export function PushChoices() {
   const { prefs, change, who } = usePush();
   const [busy, setBusy] = useState(false), [wrong, setWrong] = useState("");
-  if (!hasAccounts || !who) return null;
+  if (!hasAccounts || !offersPush(Boolean(who), ONLINE.pushPublicKey)) return null;
   const flip = async (kind: "chat" | "bookings", on: boolean) => {
     setBusy(true); setWrong("");
     try { await change({ ...prefs, [kind]: on }); }
@@ -22,6 +22,5 @@ export function PushChoices() {
     <Switch label="New bookings" on={prefs.bookings} onChange={(on) => void flip("bookings", on)} />
     {wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}
     {busy ? <p role="status">Saving your choices…</p> : null}
-    {!ONLINE.pushPublicKey ? <p className="muted">The owner still needs to connect browser push.</p> : null}
   </section>;
 }

@@ -7,6 +7,10 @@ export type PushClient = {
   auth: { getUser(): Promise<{ data: { user: { id: string } | null } }> };
   from(table: "push_devices"): any;
 };
+// The public key is the owner's switch: without it push isn't set up, so nothing is offered or sent.
+export const offersPush = (signedIn: boolean, publicKey: string): boolean => signedIn && Boolean(publicKey);
+// "New booking" is only for a new one, never for a change to an old one.
+export const sendsBookingNotice = (signedIn: boolean, publicKey: string, changed: boolean): boolean => offersPush(signedIn, publicKey) && !changed;
 export type PushSupport = { supported: boolean; reason: string };
 export function pushSupport(): PushSupport {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return { supported: false, reason: "no-service-worker" };

@@ -6,15 +6,12 @@ Written by Ghost Code from the task's records after each save.
 After phone sign-in no logout call is made and getUser and refresh still work; chat notices go with their message, room or sender and all notices go after one day; booking notices show the person's own time zone with summer time; the server limits chat and booking sending per minute with a plain mes
 
 ## Done
-- Check the newest commit and get starting test and build numbers
-- Fixes 1, 5 and 6: phone sign-in, known push services, open room
-- Fixes 2, 3 and 4: notice clean-up, booking time zone, sending limits
-- Fix 7 and wording in ONLINE.md and PLAN.md
-- Take each fix out, show its test fails, put it back
-- Whole test suite, build and GitHub checks on the newest commit
+- (nothing was ticked off yet when this was saved)
 
 ## Left
-- (none)
+- Second review 1, 2 and 5: push only when set up, no 'New booking' on edits (in progress: its work so far is in this save, not checked yet)
+- Second review 3 and 4: old notices removed, tapped message always opens
+- Tests fail without each fix, build and GitHub checks pass
 
 ## Decisions
 - I’ll keep the existing app style and avoid unrelated changes.
@@ -26,6 +23,7 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - PLAN.md
 - public/sw.js
 - scripts/phone.ts
+- src/components/PushChoices.tsx
 - src/lib/phone.ts
 - src/lib/push-settings.ts
 - src/online/account.ts

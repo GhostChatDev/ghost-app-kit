@@ -82,18 +82,15 @@ self.addEventListener("notificationclick", (e) => {
           return false;
         }
       });
-      if (sameOrigin) {
-        if ("focus" in sameOrigin) await sameOrigin.focus();
-        if ("navigate" in sameOrigin) {
-          try {
-            await sameOrigin.navigate(url);
-          } catch {
-            /* closed mid-click: open a fresh window below */
-          }
-        }
-        return;
+      // Move first, focus after: a tap allows one focus or one new window, so it isn't spent before the move worked.
+      let moved = null;
+      try {
+        moved = await sameOrigin?.navigate(url);
+      } catch {
+        /* this window can't be moved (closed, or not controlled yet): open a fresh one */
       }
-      await self.clients.openWindow(url);
+      if (moved) await moved.focus();
+      else await self.clients.openWindow(url);
     })(),
   );
 });

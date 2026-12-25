@@ -60,10 +60,18 @@ end $$;
 revoke all on function public.clean_push_notices() from public, anon, authenticated;
 drop trigger if exists clean_push_notices on public.push_notices;
 create trigger clean_push_notices after insert on public.push_notices for each statement execute function public.clean_push_notices();
--- With pg_cron switched on, old ones also go every hour, even when nobody is writing.
+-- An hourly job removes old ones even when nobody is writing. Supabase has pg_cron: it is switched on here.
+-- It deletes from 23 hours, so that with up to an hour's wait none is kept for more than a day.
 do $$ begin
+  begin
+    create extension if not exists pg_cron;
+  exception when others then
+    raise warning 'pg_cron could not be switched on: %', sqlerrm;
+  end;
   if to_regprocedure('cron.schedule(text,text,text)') is not null then
-    perform cron.schedule('push-notices-clean', '17 * * * *', 'delete from public.push_notices where made_at < now() - interval ''1 day''');
+    perform cron.schedule('push-notices-clean', '17 * * * *', 'delete from public.push_notices where made_at < now() - interval ''23 hours''');
+  else
+    raise warning 'no hourly clean-up: old notices are removed only when a new one is made';
   end if;
 end $$;
 
