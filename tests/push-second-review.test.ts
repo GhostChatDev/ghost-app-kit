@@ -82,7 +82,10 @@ test("the real phone sign-in keeps the session alive: no sign-out, and getUser a
   const session = { access_token: token, refresh_token: "refresh", expires_in: 3600, token_type: "bearer", user };
   const store = new Map<string, string>(), called: string[] = [];
   const localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
-  Object.assign(globalThis, { localStorage, location: new URL("https://me.example/") });
+  // A phone app: a window with the native shell, set before the app's files are loaded.
+  const window = { Capacitor: { isNativePlatform: () => true }, location: new URL("https://me.example/"), localStorage, addEventListener() {}, removeEventListener() {} };
+  const document = { visibilityState: "visible", addEventListener() {}, removeEventListener() {} };
+  Object.assign(globalThis, { window, document, localStorage, location: window.location, __SITE__: "" });
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
