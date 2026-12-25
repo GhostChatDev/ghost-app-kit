@@ -41,6 +41,7 @@ Written by Ghost Code from the task's records after each save.
 - supabase/functions/push/push.ts
 - supabase/push.sql
 - tests/phone-parts.test.ts
+- tests/push-docs.test.ts
 - tests/push-fixes.test.ts
 - tests/push-goal.test.ts
 - tests/push-review.test.ts
