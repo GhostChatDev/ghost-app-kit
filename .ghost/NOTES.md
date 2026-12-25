@@ -11,10 +11,11 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - Saved words load on the website; payment server uses saved prices
 - Admin page, messages, photo descriptions, shop and blog
 - Guide and skill
+- Try the admin page in a browser against a stand-in; phone, tablet, desktop, light and dark
+- Tick the Part 1 box in PLAN.md and report
 
 ## Left
-- Try the admin page in a browser against a stand-in; phone, tablet, desktop, light and dark (in progress)
-- Tick the Part 1 box in PLAN.md and report
+- (none)
 
 ## Decisions
 - The admin page can edit studio-made websites, shop products and blog posts, not words typed into other ready templates' code
@@ -41,6 +42,8 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - src/studio/Fields.tsx
 - src/studio/View.tsx
 - src/templates/blog/index.tsx
+- src/templates/notes/Photo.tsx
+- src/templates/notes/index.tsx
 - src/templates/shop/index.tsx
 - src/web/built.tsx
 - src/web/design.ts

@@ -31,7 +31,7 @@ export default function Notes() {
           <h1 className="visually-hidden">{N.titleOf(n)}</h1>
           <div className="split"><Button kind="ghost" onClick={back}><ArrowLeft size={18} aria-hidden="true" /> All notes</Button><div className="do"><Button kind="ghost" icon aria-label={n.pinned ? "Unpin" : "Pin to the top"} onClick={() => set(N.pin(ns, n.id))}>{n.pinned ? <PinOff size={18} aria-hidden="true" /> : <Pin size={18} aria-hidden="true" />}</Button><Button kind="ghost" icon aria-label="Delete this note" onClick={() => drop(n)}><Trash2 size={18} aria-hidden="true" /></Button></div></div>
           <Field as="textarea" label="Note" rows={14} autoFocus value={n.text} onChange={(e) => set(N.save(ns, n.id, e.target.value, Date.now()))} hint={saved ? "Saved as you type" : undefined} />
-          <NotePhoto key={n.id} photo={n.photo} onChange={(p) => set(N.setPhoto(latest.current, n.id, p, Date.now()))} />
+          <NotePhoto key={n.id} photo={n.photo} onChange={(p) => { const was = n.photo; set(N.setPhoto(latest.current, n.id, p, Date.now())); if (!p && was) say("Photo removed", () => set(N.setPhoto(latest.current, n.id, was, Date.now()))); }} />
           {saved ? null : <p role="alert" className="is-wrong">This couldn't be saved on this device. Remove a photo or an old note to make room.</p>}
         </>
       ) : (
