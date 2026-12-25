@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getService, leave, removeAccount, syncAll, useAccount } from "../online/account.ts";
+import { authProviders } from "../online/config.ts";
+import { providerLabel, type Provider } from "../online/oauth.ts";
 import type { Person } from "../online/service.ts";
 import { accountProblems, sayWhy } from "../online/words.ts";
 import { Button } from "./Button.tsx";
@@ -11,6 +13,7 @@ import { Sheet } from "./Sheet.tsx";
 export type Doing = {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, name: string): Promise<"in" | "mail">;
+  signInWithProvider?(provider: Provider): Promise<void>;
   forgot(email: string): Promise<void>;
   setPassword(password: string): Promise<void>;
   rename(name: string): Promise<void>;
@@ -21,6 +24,7 @@ export type Doing = {
 const real: Doing = {
   signIn: async (e, p) => (await getService()).signIn(e, p),
   signUp: async (e, p, n) => (await getService()).signUp(e, p, n),
+  signInWithProvider: async (p) => (await getService()).signInWithProvider(p),
   forgot: async (e) => (await getService()).forgot(e),
   setPassword: async (p) => (await getService()).setPassword(p),
   rename: async (n) => (await getService()).rename(n),
@@ -32,16 +36,18 @@ const SAVING = { ok: "Everything is saved to your account.", busy: "Saving to yo
 
 export default function AccountSheet({ onClose }: { onClose: () => void }) {
   const a = useAccount();
-  return <Panel who={a.who} ready={a.ready} saving={a.saving} start={a.open === "new-password" ? "new-password" : a.open === "old-link" ? "forgot" : "in"} first={a.open === "old-link" ? sayWhy("otp_expired") : ""} doing={real} onClose={onClose} />;
+  const first = a.open === "old-link" ? sayWhy("otp_expired") : a.authError ? sayWhy(a.authError) : "";
+  return <Panel who={a.who} ready={a.ready} saving={a.saving} start={a.open === "new-password" ? "new-password" : a.open === "old-link" ? "forgot" : "in"} first={first} providers={authProviders()} doing={real} onClose={onClose} />;
 }
 
-export function Panel({ who, ready, saving, start, first = "", doing, onClose }: { who: Person | null; ready: boolean; saving: keyof typeof SAVING; start: At; first?: string; doing: Doing; onClose: () => void }) {
+export function Panel({ who, ready, saving, start, first = "", providers = [], doing, onClose }: { who: Person | null; ready: boolean; saving: keyof typeof SAVING; start: At; first?: string; providers?: Provider[]; doing: Doing; onClose: () => void }) {
   const [at, setAt] = useState<At>(start);
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [wrong, setWrong] = useState<{ email?: string; password?: string }>({});
   const [note, setNote] = useState(first);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  useEffect(() => { if (first) setNote(first); }, [first]);
   const go = (to: At) => (setAt(to), setNote(""), setDone(""), setWrong({}));
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setNote(""); setDone("");
@@ -95,6 +101,9 @@ export function Panel({ who, ready, saving, start, first = "", doing, onClose }:
         {at !== "forgot" ? <Field label={at === "new-password" ? "New password" : "Password"} type="password" autoComplete={at === "in" ? "current-password" : "new-password"} maxLength={72} hint={at === "in" ? undefined : "At least 8 characters"} {...field("password")} error={wrong.password} /> : null}
         {trouble}{done ? <p role="status">{done}</p> : null}
         <Button kind="primary" type="submit" disabled={busy}>{busy ? "One moment" : at === "in" ? "Sign in" : at === "up" ? "Make my account" : at === "forgot" ? "Send me a link" : "Save new password"}</Button>
+        {(at === "in" || at === "up") && providers.length && doing.signInWithProvider ? (
+          <>{providers.map((p) => <Button key={p} kind="quiet" disabled={busy} onClick={() => void run(() => doing.signInWithProvider!(p))}>{providerLabel(p)}</Button>)}</>
+        ) : null}
         {at === "in" ? <div className="do"><Button kind="ghost" onClick={() => go("up")}>Make an account</Button><Button kind="ghost" onClick={() => go("forgot")}>Forgot password</Button></div> : <Button kind="ghost" onClick={() => go("in")}>{at === "new-password" ? "Not now" : "I have an account"}</Button>}
       </form>);
   return <Sheet title={inside && (at === "in" || at === "up" || at === "forgot" || at === "mail" || at === "reset") ? "Your account" : ready ? TITLES[at] : "Your account"} onClose={onClose}><div ref={box} tabIndex={-1} className="form-page">{page}</div></Sheet>;

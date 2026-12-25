@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useStored } from "../lib/stored.ts";
-import { hasAccounts } from "./config.ts";
+import { ONLINE, hasAccounts } from "./config.ts";
+import { isAuthCallbackUrl, stripAuthErrorUrl } from "./oauth.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
+import { callbackError } from "./words.ts";
 
 // Who is signed in, and keeping what they saved the same on every device. Without a service (ONLINE.md) it does nothing.
-type State = { who: Person | null; ready: boolean; saving: "ok" | "busy" | "offline" | "trouble"; open: "" | "account" | "new-password" | "old-link" };
-let state: State = { who: null, ready: false, saving: "ok", open: "" };
+type State = { who: Person | null; ready: boolean; saving: "ok" | "busy" | "offline" | "trouble"; open: "" | "account" | "new-password" | "old-link"; authError: string };
+let state: State = { who: null, ready: false, saving: "ok", open: "", authError: "" };
 const ears = new Set<() => void>();
 const put = (c: Partial<State>) => { state = { ...state, ...c }; ears.forEach((f) => f()); };
 export const useAccount = () => useSyncExternalStore((f) => (ears.add(f), () => ears.delete(f)), () => state, () => state);
-export const openAccount = () => put({ open: "account" });
-export const closeAccount = () => put({ open: "" });
+export const openAccount = () => put({ open: "account", authError: "" });
+export const closeAccount = () => put({ open: "", authError: "" });
 
 let service: Promise<Service> | null = null;
 export const getService = () => (service ??= import("./service.ts").then(({ connect }) => {
@@ -68,8 +70,18 @@ let started = false;
 function start() {
   if (started || !hasAccounts) return;
   started = true;
-  // A link from an email that is too old comes back with the reason in the address.
-  if (/[#&]error_code=otp_expired/.test(location.hash)) { history.replaceState(null, "", location.pathname); put({ open: "old-link" }); }
+  // A link from an email or OAuth sign-in that failed or was cancelled comes back with the reason in the address.
+  const cbErr = callbackError(location.href);
+  if (cbErr) {
+    history.replaceState(null, "", stripAuthErrorUrl(location.href));
+    put(cbErr === "otp_expired" ? { open: "old-link", authError: "" } : { open: "account", authError: cbErr });
+  }
+  const cap = (window as { Capacitor?: { Plugins?: { App?: { addListener?: (ev: string, fn: (d: { url?: string }) => void) => unknown }; Browser?: { close?: () => Promise<void> } } } }).Capacitor;
+  cap?.Plugins?.App?.addListener?.("appUrlOpen", (d) => {
+    if (!d?.url || !isAuthCallbackUrl(d.url, ONLINE.redirectScheme)) return;
+    void cap.Plugins?.Browser?.close?.().catch(() => undefined);
+    void getService().then((s) => s.finishOAuth(d.url!)).then(() => put({ authError: "" })).catch((e) => put({ open: "account", authError: (e as Error).message || "oauth_failed" }));
+  });
   void getService().catch(() => put({ saving: "trouble" }));
   const look = () => document.visibilityState === "visible" && state.who && void syncAll();
   document.addEventListener("visibilitychange", look);
