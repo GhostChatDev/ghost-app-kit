@@ -57,11 +57,13 @@ Part 3 was tested with unit tests and stand-ins, not yet with real Google, Apple
 Look at first: `src/components/AccountSheet.tsx`, `src/online/service.ts`, `src/lib/where.ts`. Check Apple's current rules about offering its sign in next to others.
 
 ## Part 4. Push messages
-- [ ] A message arrives when the app is closed: a new chat message, a new booking
-- [ ] People choose what they get, and can turn it off
-- [ ] Nobody gets a message about a room they left or a person they blocked
-- [ ] The sender runs on the server, and its secret stays there
-- [ ] On the web too, where the browser can
+- [x] A message arrives when the app is closed: a new chat message, a new booking (bookings are made by the owner, not by customers, so the owner's own devices get it)
+- [x] People choose what they get, and can turn it off
+- [x] Nobody gets a message about a room they left or a person they blocked
+- [x] The sender runs on the server, and its secret stays there
+- [x] On the web too, where the browser can
+
+Part 4 was tested with PGlite Postgres and service stand-ins, not yet with a real Supabase project, browser push service, Firebase, APNs or real phones (that is Part 6). Setup is in ONLINE.md.
 
 Look at first: `src/lib/phone.ts`, `src/lib/notices.ts`, `scripts/phone.ts`, `public/sw.js`.
 

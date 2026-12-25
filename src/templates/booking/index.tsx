@@ -4,7 +4,9 @@ import { AppShell, Art, Bell, Button, Calendar, EmptyState, Field, Row, Sheet, S
 import { addDays, show, today } from "#src/lib/dates.ts";
 import { useNotices } from "#src/lib/phone.ts";
 import { newId, useStored } from "#src/lib/stored.ts";
-import { useSaved } from "#src/online/account.ts";
+import { getService, useAccount, useSaved } from "#src/online/account.ts";
+import { ONLINE } from "#src/online/config.ts";
+import { sendsBookingNotice } from "#src/online/push.ts";
 import * as B from "./logic.ts";
 import { centsOf, moneyOf } from "./money.ts";
 
@@ -22,6 +24,7 @@ const nowIs = () => ({ day: today(), minute: new Date().getHours() * 60 + new Da
 export default function Booking() {
   const { value: s, set, saved } = useSaved("booking:v1", B.revive);
   const { value: seen, set: setSeen } = useStored("booking:welcome", Boolean);
+  const { who } = useAccount();
   const { notices, set: setNotices } = useNotices("booking", B.reminders(s, Date.now()));
   const [at, go] = useState<(typeof SCREENS)[number]["id"]>("days");
   const [day, setDay] = useState(today);
@@ -54,7 +57,7 @@ export default function Booking() {
         </div>
       ) : at === "services" ? <Services s={s} onSet={(services) => set({ ...s, services })} say={say} />
         : <><h1>Opening hours</h1><section className="card box-pad">{DAYS.map((name, i) => <DayHours key={name} name={name} open={s.hours[i]} onSet={(h) => set({ ...s, hours: s.hours.map((x, n) => (n === i ? h : x)) })} />)}</section><p className="muted">Changing your hours doesn't move or cancel anything that's already booked.</p></>}
-      {open ? <BookSheet s={s} day={day} old={open === "new" ? null : open} onClose={close} onBook={(b) => { const next = B.book(s, b); if (next === s) return false; set(next); setDay(b.day); setOpen(null); say(`${b.who}, ${show(b.day)} at ${B.clock(b.start)}`); return true; }} onCancel={(b) => (set(B.cancel(s, b.id)), setOpen(null), say(`${b.who} cancelled`, () => set(s)))} /> : null}
+      {open ? <BookSheet s={s} day={day} old={open === "new" ? null : open} onClose={close} onBook={(b) => { const next = B.book(s, b); if (next === s) return false; set(next); setDay(b.day); setOpen(null); say(`${b.who}, ${show(b.day)} at ${B.clock(b.start)}`); if (sendsBookingNotice(Boolean(who), ONLINE.pushPublicKey, open !== "new")) { const at = new Date(`${b.day}T00:00:00`); at.setMinutes(b.start); void getService().then((service) => service.bookingNotice(b.who, at.getTime())).catch((e) => say((e as Error).message === "PT429" ? "Booking saved. Too many booking messages in one minute, so this one wasn't sent." : "Booking saved. Its away message could not be sent.")); } return true; }} onCancel={(b) => (set(B.cancel(s, b.id)), setOpen(null), say(`${b.who} cancelled`, () => set(s)))} /> : null}
       {toast}
     </AppShell>
   );

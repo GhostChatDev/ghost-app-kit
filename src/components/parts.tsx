@@ -23,8 +23,8 @@ export function Field({ label, hint, error, as: Tag = "input", ...rest }: FieldP
   );
 }
 
-export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
-  return <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => onChange(!on)}><span>{label}</span><i aria-hidden="true" /></button>;
+export function Switch({ label, on, onChange, disabled }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={on} disabled={disabled} className="switch" onClick={() => onChange(!on)}><span>{label}</span><i aria-hidden="true" /></button>;
 }
 
 // Pick one of a few. For more than five, use <Field as="select">.

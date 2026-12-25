@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useStored } from "../lib/stored.ts";
-import { phoneAuth } from "../lib/phone.ts";
+import { phoneAuth, phonePush } from "../lib/phone.ts";
 import { ONLINE, hasAccounts } from "./config.ts";
 import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
+import { releasePush, renewPush } from "./push.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
 import { callbackError } from "./words.ts";
@@ -23,7 +24,7 @@ export const getService = () => (service ??= import("./service.ts").then(({ conn
   s.watch((who, what) => {
     const other = who?.id !== state.who?.id;
     put({ who, ready: true, ...(what ? { open: what } : {}) });
-    if (who && other) setTimeout(() => void syncAll()); // never inside the service's own callback: it would wait for itself
+    if (who && other) setTimeout(() => { void syncAll(); void renewStoredPush(who.id); }); // never inside the service's own callback: it would wait for itself
   });
   return s;
 }));
@@ -56,15 +57,39 @@ function syncOne(key: string): Promise<boolean> {
 }
 export const syncAll = async () => (await Promise.all([...kept.keys()].map(syncOne))).every(Boolean);
 
+// This device's push choices belong to the person who made them, so they go when that person does.
+export const PUSH_KEY = "push:v1";
+const keptPush = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null"); } catch { return null; } };
+async function renewStoredPush(person: string) {
+  try {
+    const kept = keptPush();
+    if (!kept) return;
+    const db = (await getService()).pushClient(), native = await phonePush();
+    const endpoint = await renewPush(db, kept, person, ONLINE.pushPublicKey, native);
+    if (!endpoint) return;
+    const now = keptPush(); // switched off or signed out while this ran: don't turn it back on
+    if (now?.person === person && (now.chat || now.bookings)) localStorage.setItem(PUSH_KEY, JSON.stringify({ ...now, endpoint }));
+    else await releasePush(db, endpoint, native);
+  } catch { /* no connection: the next time the app opens tries again */ }
+}
+async function stopPush() {
+  let endpoint: unknown;
+  try { endpoint = JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null")?.endpoint; } catch { return; }
+  if (typeof endpoint === "string") await releasePush((await getService()).pushClient(), endpoint, await phonePush());
+  localStorage.removeItem(PUSH_KEY);
+}
+
 // Leaves the account. `clean` also takes what is saved off this device, but only once the account really has it all.
 export async function leave(clean: boolean) {
   if (clean && !(await syncAll())) throw new Error("unsaved");
+  await stopPush(); // before signing out: only the signed-in person may remove it
   await (await getService()).signOut();
   if (clean) for (const [key, k] of kept) (forget(localStorage, key, true), k.again());
 }
 // The account is gone, so what is on this device belongs to nobody's account any more. It stays here.
 export async function removeAccount() {
   await (await getService()).remove();
+  await stopPush();
   for (const key of kept.keys()) forget(localStorage, key, false);
 }
 

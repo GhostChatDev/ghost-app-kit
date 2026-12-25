@@ -21,6 +21,7 @@ export const ONLINE = {
   form: (env.VITE_FORM_URL ?? "").trim(),
   pay: isPhone ? "" : (env.VITE_PAY_URL ?? "").trim(), // your payment server only answers your website
   ...providersFrom(env),
+  pushPublicKey: (env.VITE_PUSH_PUBLIC_KEY ?? "").trim(),
 };
 export const hasAccounts = Boolean(url && key && !wrongKey(key));
 export const authProviders = (o: { google?: boolean; apple?: boolean } = ONLINE): ("google" | "apple")[] => [

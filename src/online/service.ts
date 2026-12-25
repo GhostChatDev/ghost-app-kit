@@ -4,7 +4,7 @@ import { authRedirect, homeAddress, isPhone } from "../lib/where.ts";
 import { phoneAuth } from "../lib/phone.ts";
 import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
-import { checkProviderEnabled, finishOAuth, hasPendingAuth, PENDING_KEY, startOAuth, type Provider } from "./oauth.ts";
+import { checkProviderEnabled, finishOAuth, hasPendingAuth, moveSession, PENDING_KEY, startOAuth, type Provider } from "./oauth.ts";
 
 export type { Provider };
 
@@ -25,6 +25,8 @@ export type Service = {
   rooms: Rooms;
   admin: Admin;
   photos: Photos;
+  pushClient(): import("./push.ts").PushClient;
+  bookingNotice(name: string, at: number): Promise<void>;
 };
 // The admin page (supabase/admin.sql). The database refuses everyone who isn't an admin.
 export type Version = { version: number; data: unknown; saved_at: string };
@@ -90,6 +92,8 @@ export function connect(): Service {
   const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? "") } : null);
   const home = homeAddress();
   return {
+    pushClient: () => db,
+    bookingNotice: async (name, at) => void ok(await db.rpc("booking_push", { person_name: name, at: new Date(at).toISOString(), link: "/", zone: Intl.DateTimeFormat().resolvedOptions().timeZone })),
     watch: (on) => void db.auth.onAuthStateChange((event, s) => on(person(s?.user), event === "PASSWORD_RECOVERY" ? "new-password" : "")),
     signUp: async (email, password, name) => (ok(await db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: home } })).data.session ? "in" : "mail"),
     signIn: async (email, password) => void ok(await db.auth.signInWithPassword({ email, password })),
@@ -119,13 +123,7 @@ export function connect(): Service {
       href: url,
       pending: (() => { try { return hasPendingAuth(localStorage.getItem(PENDING_KEY)); } catch { return false; } })(),
       clearPending: () => { try { localStorage.removeItem(PENDING_KEY); } catch { /* storage blocked */ } },
-      exchangeCode: async (code) => {
-        const r = ok(await oauthDb().auth.exchangeCodeForSession(code));
-        const s = r.data.session;
-        if (!s) throw new Trouble("bad_oauth_callback");
-        ok(await db.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token }));
-        await oauthDb().auth.signOut({ scope: "local" }).catch(() => undefined);
-      },
+      exchangeCode: (code) => moveSession(code, oauthDb().auth, db.auth, () => { try { localStorage.removeItem("account-oauth"); } catch { /* storage blocked */ } }),
     }).catch((e) => { throw e instanceof Trouble ? e : new Trouble((e as Error).message || "oauth_failed"); }),
     signOut: async () => void ok(await db.auth.signOut({ scope: "local" })),
     forgot: async (email) => void ok(await db.auth.resetPasswordForEmail(email, { redirectTo: home })),

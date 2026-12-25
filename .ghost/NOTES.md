@@ -2,42 +2,49 @@
 
 Written by Ghost Code from the task's records after each save.
 
-## Goal
-Google and Apple buttons show only when enabled and stay hidden by default; Web and phone redirect/sign-in paths work with stand-ins and fail cleanly on cancel/error; Same-email users keep their saved data (verified/explained with tests and ONLINE.md); ONLINE.md has step-by-step setup for both Googl
-
 ## Done
-- (nothing was ticked off yet when this was saved)
+- Read Part 4 and the project rules
+- Add push database, sender, browser and phone registration
+- Connect booking notices to the server
+- Add setup documentation and PLAN.md completion
+- Fix review findings
+- Save and check pull request #8
 
 ## Left
-- Fix phone OAuth client (PKCE isolation), plugin bridge, and browser cancel detection (in progress: its work so far is in this save, not checked yet)
-- Add URL-scheme registration helper and exact steps in scripts/phone.ts and ONLINE.md
-- Update tests/oauth.test.ts for real plugin bridge, browser cancel, and separate PKCE client
-- Run tests, commit, and verify check_ci passes
+- (none)
 
 ## Decisions
-- Existing sign-in code changes may pause for user approval if flagged by Ghost Code
-- No external packages added unless already in package.json
-- Phone apps use a custom URL scheme redirect when running inside a native shell (we will check src/lib/where.ts)
-- Use Supabase OAuth (signInWithOAuth / URL callback handling) matching the repo's existing online service pattern
+- I’ll keep the existing app style and avoid unrelated changes.
+- Part 4 means the next section in PLAN.md, after the completed sign-in work.
 
 ## Files touched
 - .env.example
 - ONLINE.md
 - PLAN.md
+- public/sw.js
 - scripts/phone.ts
-- src/admin/Admin.tsx
-- src/admin/Reports.tsx
-- src/components/AccountSheet.tsx
-- src/components/screens.tsx
+- src/components/PushChoices.tsx
+- src/components/parts.tsx
+- src/lib/one-at-a-time.ts
 - src/lib/phone.ts
-- src/lib/where.ts
+- src/lib/push-settings.ts
 - src/online/account.ts
-- src/online/config.ts
+- src/online/native-push.ts
 - src/online/oauth.ts
+- src/online/push.ts
 - src/online/service.ts
 - src/online/words.ts
+- src/templates/booking/index.tsx
 - src/templates/chat/index.tsx
 - src/templates/chat/logic.ts
-- supabase/chat-safety.sql
-- tests/chat-safety.test.ts
-- tests/oauth.test.ts
+- supabase/chat-push.sql
+- supabase/functions/push/push.ts
+- supabase/push.sql
+- tests/phone-parts.test.ts
+- tests/push-docs.test.ts
+- tests/push-fixes.test.ts
+- tests/push-goal.test.ts
+- tests/push-review.test.ts
+- tests/push-second-review.test.ts
+- tests/push-server.test.ts
+- tests/push-setup.test.ts

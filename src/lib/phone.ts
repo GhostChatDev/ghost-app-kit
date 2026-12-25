@@ -10,10 +10,16 @@ export type PhoneAuth = {
   onUrl(fn: (d: { url?: string }) => void): Promise<unknown> | unknown;
   onBrowserClosed(fn: () => void): Promise<unknown> | unknown;
 };
-export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void>; auth?: PhoneAuth };
+export type PhonePush = {
+  register(db: import("../online/push.ts").PushClient, prefs: import("../online/push.ts").PushPreferences): Promise<string>;
+  disable(db: import("../online/push.ts").PushClient, endpoint?: string): Promise<void>;
+  drop(): Promise<void>; // forgets this phone's registration without the server
+};
+export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void>; auth?: PhoneAuth; push?: PhonePush };
 const file = Object.values(import.meta.glob<{ connect: () => Native | null }>("../native/index.ts"))[0];
 const native: Promise<Native | null> = file ? file().then((m) => m.connect()).catch(() => null) : Promise.resolve(null);
 export const phoneAuth = async (): Promise<PhoneAuth | null> => (await native)?.auth ?? null;
+export const phonePush = async (): Promise<PhonePush | null> => (await native)?.push ?? null;
 
 export type Allowed = "yes" | "ask" | "no";
 const web = (): Allowed => (typeof Notification === "undefined" ? "no" : Notification.permission === "granted" ? "yes" : Notification.permission === "denied" ? "no" : "ask");
