@@ -46,6 +46,7 @@ test("chat safety: block hides words both ways, and unblock shows them again", a
   assert.equal((await as("a", "select * from messages")).length, 3);
   assert.notEqual(sayWhy("42501"), "You can't join this room.", "42501 is a general permission error, not just joining");
   assert.equal(sayWhy("banned"), "You can't join this room.");
+  assert.equal(sayWhy("no_message"), "That message is no longer there.");
   await db.close();
 });
 

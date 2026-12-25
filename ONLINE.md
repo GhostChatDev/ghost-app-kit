@@ -54,7 +54,7 @@ One person's things: up to 2 MB of text for each app. Pictures and files don't b
 Another service? Only `src/online/service.ts` knows about Supabase: write the same functions for yours.
 
 ## Chat between people
-For the `chat` template. Do steps 1 to 6 first. Then in **SQL Editor** paste and **Run** these in order: [supabase/chat.sql](supabase/chat.sql), [supabase/admin.sql](supabase/admin.sql), then [supabase/chat-safety.sql](supabase/chat-safety.sql). Each file is safe to run again, but if you ever run `chat.sql` again, run `chat-safety.sql` again right after it (otherwise `chat.sql` restores the old room rules without blocking, bans or owners). Rooms created before `chat-safety.sql` start with no owner so nobody is promoted by surprise.
+For the `chat` template. Do steps 1 to 6 first. Then in **SQL Editor** paste and **Run** these in order: [supabase/chat.sql](supabase/chat.sql), [supabase/admin.sql](supabase/admin.sql), then [supabase/chat-safety.sql](supabase/chat-safety.sql). Each file is safe to run again, but if you ever run `chat.sql` again, run `chat-safety.sql` again right after it (otherwise `chat.sql` restores the old room rules without blocking, bans or owners). Rooms created before `chat-safety.sql` start with no owner so nobody is promoted by surprise; to assign one, run `update public.rooms set owner = '<user-id>' where id = '<room-id>';` in SQL Editor.
 
 Someone makes a room and sends its invite; only people with the invite can read it. New words show within about four seconds while the app is open. There is no sign on a closed app when someone writes: that needs a server that sends push messages, which isn't in this kit. When the last person leaves, the room and everything in it is deleted.
 

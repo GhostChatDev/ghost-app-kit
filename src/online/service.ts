@@ -146,7 +146,11 @@ export function connect(): Service {
       block: async (target) => void ok(await db.rpc("block_person", { target })),
       unblock: async (target) => void ok(await db.rpc("unblock_person", { target })),
       blocked: async () => (ok(await db.from("blocks").select("blocked")).data ?? []).map((b) => b.blocked as string),
-      report: async (msg_id, why) => void ok(await db.rpc("report_message", { msg_id, why })),
+      report: async (msg_id, why) => {
+        const r = await db.rpc("report_message", { msg_id, why });
+        if (r.error?.message.includes("no such message")) throw new Trouble("no_message");
+        ok(r);
+      },
     },
     saves: (owner) => ({
       get: async (app) => ok(await db.from("saves").select("data, rev").eq("owner", owner).eq("app", app).maybeSingle()).data,

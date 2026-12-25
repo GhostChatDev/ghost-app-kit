@@ -40,6 +40,11 @@ function Rooms() {
   useEffect(() => { void getService().catch((e) => setWrong(sayWhy((e as Error).message))); }, []);
   useEffect(() => { setRooms(null); setAt(""); if (id) void load(); }, [id, load]);
   const room = rooms?.find((r) => r.id === at);
+  const removed = useCallback((rid: string, name: string) => {
+    setRooms((rs) => rs && rs.filter((x) => x.id !== rid));
+    setAt("");
+    say(`You are no longer in ${name}.`);
+  }, [say]);
   const share = async (r: Room) => {
     const done = await shareText(invite(r, homeAddress()));
     if (done !== "shared") say(done === "copied" ? "Invite copied. Send it to someone you trust." : `The code is ${r.code}`);
@@ -51,7 +56,7 @@ function Rooms() {
         : !ready ? <Waiting what="your rooms" />
         : !who ? <EmptyState title="Sign in to talk" text="Rooms are private: only people with the invite can read them." action={<Button kind="primary" onClick={openAccount}>Sign in</Button>} />
         : !rooms ? <Waiting what="your rooms" />
-        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onRoom={updateRoom} say={say} />
+        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onRoom={updateRoom} onRemoved={() => removed(room.id, room.name)} say={say} />
         : <><h1>Rooms</h1>{rooms.length ? <ul className="rows">{rooms.map((r) => <Row key={r.id} title={r.name} onOpen={() => setAt(r.id)} />)}</ul> : <EmptyState title="No rooms yet" text="Make one and send the invite, or join with a code someone sent you." action={<Button kind="primary" onClick={() => setAdding(true)}>Make or join a room</Button>} />}</>}
       {adding && who ? <AddRoom name={who.name ?? ""} onClose={close} onDone={(r) => (setAdding(false), void load().then(() => setAt(r)))} /> : null}
       {toast}
@@ -59,7 +64,7 @@ function Rooms() {
   );
 }
 
-function OneRoom({ room, me, onBack, onShare, onLeave, onRoom, say }: { room: Room; me: string; onBack: () => void; onShare: () => void; onLeave: () => void; onRoom: (next: Room) => void; say: (text: string) => void }) {
+function OneRoom({ room, me, onBack, onShare, onLeave, onRoom, onRemoved, say }: { room: Room; me: string; onBack: () => void; onShare: () => void; onLeave: () => void; onRoom: (next: Room) => void; onRemoved: () => void; say: (text: string) => void }) {
   const [lines, setLines] = useState<Line[] | null>(null), [people, setPeople] = useState<{ person: string; name: string }[]>([]), [authors, setAuthors] = useState<{ person: string; name: string }[]>([]), [blocked, setBlocked] = useState<string[]>([]);
   const [wrong, setWrong] = useState(""), [sure, setSure] = useState(false), [open, setOpen] = useState(false), [removing, setRemoving] = useState<{ person: string; name: string } | null>(null);
   const [reporting, setReporting] = useState<Line | null>(null), [reason, setReason] = useState(""), [reportWrong, setReportWrong] = useState(""), [busy, setBusy] = useState(false);
@@ -67,15 +72,16 @@ function OneRoom({ room, me, onBack, onShare, onLeave, onRoom, say }: { room: Ro
   const look = useCallback(async () => {
     try {
       const s = (await getService()).rooms, [raw, nextPeople, nextBlocked, allRooms] = await Promise.all([s.read(room.id), s.people(room.id), s.blocked(), s.mine()]);
+      const fresh = allRooms.find((x) => x.id === room.id);
+      if (!fresh) { onRemoved(); return; }
       const next = linesOf(raw, me);
       setLines((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
       setPeople(nextPeople); setBlocked(nextBlocked);
       setAuthors([...new Map(raw.map((m) => [m.person, { person: m.person, name: m.name }])).values()]);
-      const fresh = allRooms.find((x) => x.id === room.id);
-      if (fresh && (fresh.code !== room.code || fresh.owner !== room.owner || fresh.name !== room.name)) onRoom(fresh);
+      if (fresh.code !== room.code || fresh.owner !== room.owner || fresh.name !== room.name) onRoom(fresh);
       setWrong("");
     } catch (e) { setWrong(sayWhy((e as Error).message)); }
-  }, [room.id, room.code, room.owner, room.name, me, onRoom]);
+  }, [room.id, room.code, room.owner, room.name, me, onRoom, onRemoved]);
   useEffect(() => {
     void look();
     const t = setInterval(() => document.visibilityState === "visible" && void look(), 4000);
