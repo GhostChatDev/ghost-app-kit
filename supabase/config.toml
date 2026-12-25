@@ -1,3 +1,6 @@
 # Visitors pay without an account, so this function checks requests itself (supabase/functions/pay/pay.ts).
 [functions.pay]
 verify_jwt = false
+# The database calls this one with no sign-in token: it requires the x-webhook-secret header instead (supabase/functions/push/push.ts).
+[functions.push]
+verify_jwt = false
