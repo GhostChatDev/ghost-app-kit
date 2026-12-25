@@ -49,12 +49,49 @@ create table if not exists public.push_notices (
 alter table public.push_notices enable row level security;
 revoke all on public.push_notices from anon, authenticated;
 create index if not exists push_notices_person on public.push_notices (person, made_at desc);
+create index if not exists push_notices_made on public.push_notices (made_at);
+
+-- A notice holds someone's words only until it is sent: none is kept for more than a day.
+create or replace function public.clean_push_notices() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.push_notices where made_at < now() - interval '1 day';
+  return null;
+end $$;
+revoke all on function public.clean_push_notices() from public, anon, authenticated;
+drop trigger if exists clean_push_notices on public.push_notices;
+create trigger clean_push_notices after insert on public.push_notices for each statement execute function public.clean_push_notices();
+-- With pg_cron switched on, old ones also go every hour, even when nobody is writing.
+do $$ begin
+  if to_regprocedure('cron.schedule(text,text,text)') is not null then
+    perform cron.schedule('push-notices-clean', '17 * * * *', 'delete from public.push_notices where made_at < now() - interval ''1 day''');
+  end if;
+end $$;
+
+-- How much one person can send in a minute. Only the functions in these files call it.
+create table if not exists public.push_sends (
+  person uuid not null references auth.users (id) on delete cascade,
+  kind text not null,
+  at timestamptz not null default now()
+);
+alter table public.push_sends enable row level security;
+revoke all on public.push_sends from anon, authenticated;
+create index if not exists push_sends_person on public.push_sends (person, kind, at);
+create or replace function public.push_limit(who uuid, what text, most int) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(who::text || what, 0));
+  delete from public.push_sends where person = who and kind = what and at <= now() - interval '1 minute';
+  if (select count(*) from public.push_sends where person = who and kind = what) >= most then
+    raise exception 'too many in one minute' using errcode = 'PT429';
+  end if;
+  insert into public.push_sends (person, kind) values (who, what);
+end $$;
+revoke all on function public.push_limit(uuid, text, int) from public, anon, authenticated;
 
 -- The service role uses this for delivery; ordinary signed-in people cannot list device tokens.
 create or replace view public.push_deliveries with (security_invoker = false) as
 select n.id as notice_id, d.id::text as id, d.platform, d.endpoint, jsonb_strip_nulls(jsonb_build_object('p256dh', d.p256dh, 'auth', d.auth)) as keys
 from public.push_devices d join public.push_notices n on n.person = d.person
-where case n.kind when 'chat' then d.chat else d.bookings end;
+where case n.kind when 'chat' then d.chat else d.bookings end and n.made_at > now() - interval '1 day';
 revoke all on public.push_deliveries from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
@@ -85,7 +122,7 @@ begin
   perform net.http_post(
     url := address,
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', secret),
-    body := jsonb_build_object('type', 'INSERT', 'record', row_to_json(new)::jsonb - 'person'),
+    body := jsonb_build_object('type', 'INSERT', 'record', row_to_json(new)::jsonb - 'person' - 'message'),
     timeout_milliseconds := 5000
   );
   return null;
@@ -98,12 +135,18 @@ revoke all on function public.send_push_notice() from public, anon, authenticate
 drop trigger if exists send_push_notice on public.push_notices;
 create trigger send_push_notice after insert on public.push_notices for each row execute function public.send_push_notice();
 
-create or replace function public.booking_push(person_name text, at timestamptz, link text default '/') returns void language plpgsql security definer set search_path = '' as $$
+-- `zone` is the person's own time zone (like Europe/Paris), so the time reads right in summer and winter.
+drop function if exists public.booking_push(text, timestamptz, text);
+create or replace function public.booking_push(person_name text, at timestamptz, link text default '/', zone text default 'UTC') returns void language plpgsql security definer set search_path = '' as $$
+declare here text := 'UTC';
 begin
   if auth.uid() is null then raise exception 'sign in first'; end if;
+  perform public.push_limit(auth.uid(), 'booking', 10);
+  select name into here from pg_catalog.pg_timezone_names where name = zone;
+  here := coalesce(here, 'UTC'); -- a zone the database doesn't know: say UTC
   insert into public.push_notices (person, kind, title, text, url) values
-    (auth.uid(), 'booking', 'New booking', left(trim(regexp_replace(person_name, '[[:cntrl:]]+', ' ', 'g')), 120) || ' · ' || to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC', link);
+    (auth.uid(), 'booking', 'New booking', left(trim(regexp_replace(person_name, '[[:cntrl:]]+', ' ', 'g')), 120) || ' · ' || to_char(at at time zone here, 'YYYY-MM-DD HH24:MI') || case here when 'UTC' then ' UTC' else '' end, link);
 end $$;
-revoke all on function public.booking_push(text, timestamptz, text) from public, anon, authenticated;
-grant execute on function public.booking_push(text, timestamptz, text) to authenticated;
+revoke all on function public.booking_push(text, timestamptz, text, text) from public, anon, authenticated;
+grant execute on function public.booking_push(text, timestamptz, text, text) to authenticated;
 notify pgrst, 'reload schema';

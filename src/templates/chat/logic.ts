@@ -11,4 +11,13 @@ export const invite = (room: Pick<Room, "name" | "code">, address: string) => `J
 export const revive = (raw: unknown): Line[] => (Array.isArray(raw) ? raw.filter((l) => l && typeof l.id === "string" && typeof l.text === "string" && typeof l.at === "number").map((l) => ({ id: l.id, who: String(l.who ?? ""), mine: Boolean(l.mine), text: l.text, at: l.at })) : []);
 // The room a tapped message is about: its link is /#/rooms/<id>.
 export const roomFromHash = (hash: string) => hash.match(/^#\/rooms\/([0-9a-f-]{36})$/i)?.[1] ?? "";
+// The service worker asks before showing a message: "is this room on screen?" Answers until the returned function runs.
+type Asked = { data?: { openRoom?: unknown }; ports: readonly { postMessage(yes: boolean): void }[] };
+export function sayRoomOpen(worker: { addEventListener(n: "message", f: (e: Asked) => void): void; removeEventListener(n: "message", f: (e: Asked) => void): void; startMessages?(): void } | undefined, room: string): () => void {
+  if (!worker) return () => undefined;
+  const answer = (e: Asked) => { if (e.data?.openRoom === `/#/rooms/${room}`) e.ports[0]?.postMessage(true); };
+  worker.addEventListener("message", answer);
+  worker.startMessages?.();
+  return () => worker.removeEventListener("message", answer);
+}
 export const ownerName = (people: readonly { person: string; name: string }[], ownerId: string | null) => people.find((p) => p.person === ownerId)?.name ?? "";

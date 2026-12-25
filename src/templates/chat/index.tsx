@@ -7,7 +7,7 @@ import { homeAddress } from "#src/lib/where.ts";
 import { getService, openAccount, useAccount } from "#src/online/account.ts";
 import { hasAccounts } from "#src/online/config.ts";
 import { sayWhy } from "#src/online/words.ts";
-import { codeIn, invite, linesOf, ownerName, revive, roomFromHash, type Room } from "./logic.ts";
+import { codeIn, invite, linesOf, ownerName, revive, roomFromHash, sayRoomOpen, type Room } from "./logic.ts";
 
 // Private rooms for people who have the invite code. Without a service it is a practice room only you can see.
 const NAME = "Round Table";
@@ -95,6 +95,7 @@ function OneRoom({ room, me, onBack, onShare, onLeave, onRoom, onRemoved, say }:
       setWrong("");
     } catch (e) { setWrong(sayWhy((e as Error).message)); }
   }, [room.id, room.code, room.owner, room.name, me, onRoom, onRemoved]);
+  useEffect(() => sayRoomOpen(navigator.serviceWorker, room.id), [room.id]);
   useEffect(() => {
     void look();
     const t = setInterval(() => document.visibilityState === "visible" && void look(), 4000);

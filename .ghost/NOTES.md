@@ -31,8 +31,11 @@ After phone sign-in no logout call is made and getUser and refresh still work; c
 - src/online/oauth.ts
 - src/online/push.ts
 - src/online/service.ts
+- src/online/words.ts
+- src/templates/booking/index.tsx
 - src/templates/chat/index.tsx
 - src/templates/chat/logic.ts
+- supabase/chat-push.sql
 - supabase/functions/push/push.ts
 - supabase/push.sql
 - tests/phone-parts.test.ts

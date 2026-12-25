@@ -32,14 +32,42 @@ self.addEventListener("push", (e) => {
   if (!data || typeof data !== "object") return;
   const { id, title, text, url } = data;
   if (typeof title !== "string" || !title || typeof text !== "string") return;
+  const tag = typeof id === "string" && id ? id : undefined;
+  const options = { body: text, tag, data: { url: safeUrl(url) } };
   e.waitUntil(
-    self.registration.showNotification(title, {
-      body: text,
-      tag: typeof id === "string" && id ? id : undefined,
-      data: { url: safeUrl(url) },
-    }),
+    (async () => {
+      if (!(await onScreen(safeUrl(url)))) return self.registration.showNotification(title, options);
+      // Apple's browsers take the permission away from an app that stays silent: show it quietly and close it at once.
+      const agent = self.navigator?.userAgent ?? "";
+      if (!/safari/i.test(agent) || /chrome|chromium|android/i.test(agent)) return;
+      await self.registration.showNotification(title, { ...options, silent: true });
+      for (const shown of await self.registration.getNotifications({ tag })) shown.close();
+    })(),
   );
 });
+
+// Is this message's room on screen right now? The app answers; no answer in half a second means no.
+async function onScreen(url) {
+  if (!url.startsWith("/#/rooms/")) return false;
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const answers = windows
+    .filter((w) => w.visibilityState === "visible")
+    .map(
+      (w) =>
+        new Promise((done) => {
+          const channel = new MessageChannel();
+          const finish = (yes) => {
+            clearTimeout(late);
+            channel.port1.close();
+            done(yes);
+          };
+          const late = setTimeout(() => finish(false), 500);
+          channel.port1.onmessage = () => finish(true);
+          w.postMessage({ openRoom: url }, [channel.port2]);
+        }),
+    );
+  return (await Promise.all(answers)).includes(true);
+}
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

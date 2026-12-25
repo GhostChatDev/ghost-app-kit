@@ -23,6 +23,7 @@ const WHY: Record<string, string> = {
   half_deleted: "Your account is still here, but some of its photos may already be deleted. Press “Delete my account” again to finish.",
   P0002: "There is no room with this code. Ask for the invite again.",
   banned: "You can't join this room.",
+  PT429: "That's too many in one minute. Wait a little and try again.",
   no_message: "That message is no longer there.",
   PGRST205: "Chat isn't set up yet. The owner of this app still has to run supabase/chat.sql and supabase/chat-safety.sql (ONLINE.md).",
   unsaved: "Not everything is saved to your account yet, so nothing was removed. Check your connection and try again.",
