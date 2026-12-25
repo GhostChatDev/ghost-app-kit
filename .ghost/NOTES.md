@@ -10,16 +10,16 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - supabase/admin.sql + tests/admin.test.ts: admins, drafts, versions, messages
 - supabase/photos.sql + tests/photos.test.ts: public and private photo rules
 - src/online/content.ts + tests/content.test.ts: load saved words, fall back to built ones
+- src/online/admin.ts: admin calls to the service
+- supabase/functions/pay + tests/pay-saved.test.ts: saved prices reach the payment server
+- ADMIN.md, skills/admin/SKILL.md, skill list: the guide
 
 ## Left
-- src/online/admin.ts: admin calls to the service (in progress)
-- src/admin/Editor.tsx: edit words, prices, products, posts
+- src/admin/Editor.tsx: edit words, prices, products, posts (in progress)
 - src/admin/Messages.tsx: read, mark done, delete
 - src/admin/Admin.tsx: sign-in gate, draft, Save, undo
 - src/online/photos.ts + PhotoButton: upload with a description
 - src/main.tsx, shop and blog templates: open the admin page and show saved content
-- supabase/functions/pay + tests/pay-saved.test.ts: saved prices reach the payment server (in progress)
-- ADMIN.md, skills/admin/SKILL.md, skill list: the guide (in progress)
 
 ## Decisions
 - The admin page can edit studio-made websites, shop products and blog posts, not words typed into other ready templates' code
@@ -34,8 +34,13 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - PLAN.md
 - README.md
 - skills/admin/SKILL.md
+- src/admin/Admin.tsx
+- src/admin/Editor.tsx
+- src/admin/Messages.tsx
+- src/admin/admin.css
 - src/online/content.ts
 - src/online/fetch-live.ts
+- src/studio/Fields.tsx
 - src/web/built.tsx
 - src/web/design.ts
 - supabase/admin.sql

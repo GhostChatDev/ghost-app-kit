@@ -1,22 +1,15 @@
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Art, ARTS, Button, Field } from "../components/index.ts";
-import { drop, goodLink, goodPay, item, KINDS, LAYOUTS, MOST, shift, TONES, type Art as Pic, type Design, type Item, type Section } from "../web/design.ts";
+import { drop, goodLink, goodPay, item, KINDS, LAYOUTS, MOST, shift, srcOf, TONES, type Art as Pic, type Design, type Item, type Section } from "../web/design.ts";
+import { shrink } from "../online/photos.ts";
 import { videoOf } from "../web/outside.ts";
 
 // The form for one section, made from what KINDS says it has. `key` names the field, so typing in it is one Undo step.
 type Put = (c: Partial<Section>, key?: string) => void;
 const cut = { maxLength: MOST.text };
 
-// Makes a photo small enough to carry: 1600 px at most, as WebP.
-async function shrink(file: File): Promise<string> {
-  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
-  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/webp", 0.8);
-}
-
-function PictureField({ label, value, onChange }: { label: string; value: Pic | null; onChange: (p: Pic | null, key?: string) => void }) {
+export function PictureField({ label, value, onChange }: { label: string; value: Pic | null; onChange: (p: Pic | null, key?: string) => void }) {
   const [wrong, setWrong] = useState("");
   const id = useId();
   const take = async (f?: File) => {
@@ -34,7 +27,7 @@ function PictureField({ label, value, onChange }: { label: string; value: Pic | 
       <div className="st-art">
         {ARTS.map((a) => <button key={a} type="button" aria-label={`Drawing: ${a}`} aria-pressed={!value?.src && value?.art === a} onClick={() => onChange({ art: a, alt: "" })}><Art name={a} /></button>)}
         <button type="button" aria-pressed={!value} onClick={() => onChange(null)}>None</button>
-        <label htmlFor={id} className={value?.src ? "is-on" : ""}>{value?.src ? <img src={value.src.startsWith("data:") ? value.src : import.meta.env.BASE_URL + value.src} alt="" /> : <ImagePlus size={20} aria-hidden="true" />}<span className="visually-hidden">Use your own picture</span><input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => (void take(e.target.files?.[0]), (e.target.value = ""))} /></label>
+        <label htmlFor={id} className={value?.src ? "is-on" : ""}>{value?.src ? <img src={srcOf(value.src, import.meta.env.BASE_URL)} alt="" /> : <ImagePlus size={20} aria-hidden="true" />}<span className="visually-hidden">Use your own picture</span><input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => (void take(e.target.files?.[0]), (e.target.value = ""))} /></label>
       </div>
       {wrong ? <p className="is-error" role="alert">{wrong}</p> : null}
       {value ? <Field label="What it shows" hint="Read out to people who can't see it" maxLength={200} value={value.alt} onChange={(e) => onChange({ ...value, alt: e.target.value }, "alt")} /> : null}
