@@ -23,6 +23,7 @@ export const ONLINE = {
   ...providersFrom(env),
   pushPublicKey: (env.VITE_PUSH_PUBLIC_KEY ?? "").trim(),
 };
+export const SESSION_KEY = "account"; // where the sign-in service keeps the saved sign-in on this device
 export const hasAccounts = Boolean(url && key && !wrongKey(key));
 export const authProviders = (o: { google?: boolean; apple?: boolean } = ONLINE): ("google" | "apple")[] => [
   ...(o.google ? ["google" as const] : []),

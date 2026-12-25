@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useStored } from "../lib/stored.ts";
 import { phoneAuth, phonePush } from "../lib/phone.ts";
-import { ONLINE, hasAccounts } from "./config.ts";
+import { ONLINE, SESSION_KEY, hasAccounts } from "./config.ts";
 import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
 import { dropPush, releasePush, renewPush } from "./push.ts";
 import type { Person, Service } from "./service.ts";
@@ -24,7 +24,7 @@ export const getService = () => (service ??= import("./service.ts").then(({ conn
   s.watch((who, what) => {
     const other = who?.id !== state.who?.id, first = !state.ready;
     put({ who, ready: true, ...(what ? { open: what } : {}) });
-    if (first || other) setTimeout(() => { // never inside the service's own callback: it would wait for itself
+    if (first || other || !who) setTimeout(() => { // never inside the service's own callback: it would wait for itself
       if (who && other) void syncAll();
       void dropStrangersPush(who?.id).then(() => { if (who && other) void renewStoredPush(who.id); });
     });
@@ -65,10 +65,12 @@ export const PUSH_KEY = "push:v1";
 const keptPush = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) ?? "null"); } catch { return null; } };
 // A sign-in that expired or was revoked never ran leave(), and someone else may sign in over it. Either way this
 // device stops getting the saved person's messages. Their choices stay, so signing in again turns them back on.
+// "Nobody" alone is not enough: offline with an old token the service says so while the sign-in is still saved.
 async function dropStrangersPush(who: string | undefined) {
   try {
     const kept = keptPush();
     if (!kept?.person || kept.person === who || !(kept.endpoint || kept.chat || kept.bookings)) return;
+    if (!who && localStorage.getItem(SESSION_KEY)) return;
     const native = await phonePush();
     if (state.who?.id !== kept.person) await dropPush(native); // unless they signed back in meanwhile
   } catch { /* nothing more this device can do now: the next time the app opens tries again */ }
