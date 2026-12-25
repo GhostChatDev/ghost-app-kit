@@ -25,6 +25,8 @@ export type Service = {
   rooms: Rooms;
   admin: Admin;
   photos: Photos;
+  pushClient(): import("./push.ts").PushClient;
+  bookingNotice(name: string, at: number): Promise<void>;
 };
 // The admin page (supabase/admin.sql). The database refuses everyone who isn't an admin.
 export type Version = { version: number; data: unknown; saved_at: string };
@@ -90,6 +92,8 @@ export function connect(): Service {
   const person = (u?: User | null): Person | null => (u ? { id: u.id, email: u.email ?? "", name: String(u.user_metadata?.name ?? u.user_metadata?.full_name ?? "") } : null);
   const home = homeAddress();
   return {
+    pushClient: () => db,
+    bookingNotice: async (name, at) => void ok(await db.rpc("booking_push", { person_name: name, at: new Date(at).toISOString(), link: "/" })),
     watch: (on) => void db.auth.onAuthStateChange((event, s) => on(person(s?.user), event === "PASSWORD_RECOVERY" ? "new-password" : "")),
     signUp: async (email, password, name) => (ok(await db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: home } })).data.session ? "in" : "mail"),
     signIn: async (email, password) => void ok(await db.auth.signInWithPassword({ email, password })),

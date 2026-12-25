@@ -5,7 +5,9 @@ begin
   select name into room_name from public.rooms where id = new.room;
   insert into public.push_notices (person, kind, title, text, url)
   select m.person, 'chat', left(regexp_replace(room_name, '[[:cntrl:]]+', ' ', 'g'), 200), left(regexp_replace(new.name || ': ' || new.text, '[[:cntrl:]]+', ' ', 'g'), 300), '/#/rooms/' || new.room::text
-  from public.members m where m.room = new.room and m.person <> new.person and public.can_see(m.person, new.person);
+  from public.members m where m.room = new.room and m.person <> new.person and not exists (
+    select 1 from public.blocks b where (b.blocker = m.person and b.blocked = new.person) or (b.blocker = new.person and b.blocked = m.person)
+  );
   return null;
 end $$;
 revoke all on function public.chat_push_notice() from public, anon, authenticated;

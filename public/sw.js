@@ -59,11 +59,11 @@ self.addEventListener("notificationclick", (e) => {
         if ("navigate" in sameOrigin) {
           try {
             await sameOrigin.navigate(url);
-            return;
           } catch {
             /* closed mid-click: open a fresh window below */
           }
-        } else return;
+        }
+        return;
       }
       await self.clients.openWindow(url);
     })(),
