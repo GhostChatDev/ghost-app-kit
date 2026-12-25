@@ -14,8 +14,10 @@ export const configOf = (appId: string, appName: string) => `${JSON.stringify({ 
 // iPhones close an app that opens the camera without saying why.
 export const plist = (s: string) => (s.includes("NSCameraUsageDescription") ? s : s.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>NSCameraUsageDescription</key>\n\t<string>Take a photo to add it to what you are making.</string>\n</dict>\n</plist>\n"));
 
-const PARTS = ["core", "cli", "android", "ios", "filesystem", "local-notifications", "share"].map((p) => `@capacitor/${p}@^9`);
-const NATIVE = `import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+const PARTS = ["core", "cli", "android", "ios", "app", "browser", "filesystem", "local-notifications", "share"].map((p) => `@capacitor/${p}@^9`);
+const NATIVE = `import { App } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications as Later } from "@capacitor/local-notifications";
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
@@ -23,6 +25,8 @@ import { numberOf } from "../lib/notices.ts";
 import type { Native } from "../lib/phone.ts";
 
 // What only a phone can do. Written by \`npm run phone\`; src/lib/phone.ts uses it when it is here. On a website it does nothing.
+// Keeps the App and Browser plugins registered on native Capacitor builds so OAuth redirects return to the app.
+void App; void Browser;
 const allowed = async () => (await Later.checkPermissions()).display === "granted";
 export const connect = (): Native | null => (!Capacitor.isNativePlatform() ? null : {
   allowed,
@@ -74,7 +78,7 @@ async function main() {
     if (wrong) stop(`${wrong}\nChoose well: after the first upload to a store it can never change.`);
     writeFileSync("capacitor.config.json", configOf(id!, APP.name));
   } else if (id && JSON.parse(readFileSync("capacitor.config.json", "utf8")).appId !== id) stop("This app already has another id, in capacitor.config.json. Changing it makes it a new app for the stores.");
-  if (!existsSync("node_modules/@capacitor/share")) run("npm", ["install", ...PARTS]);
+  if (!existsSync("node_modules/@capacitor/share") || !existsSync("node_modules/@capacitor/app") || !existsSync("node_modules/@capacitor/browser")) run("npm", ["install", ...PARTS]);
   if (!existsSync("src/native/index.ts")) { mkdirSync("src/native", { recursive: true }); writeFileSync("src/native/index.ts", NATIVE); }
   run("npm", ["run", "build"]);
   let made = false;

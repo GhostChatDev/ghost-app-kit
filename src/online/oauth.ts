@@ -17,7 +17,11 @@ export function providerLabel(provider: Provider): string {
 
 export function isAuthCallbackUrl(href: string, phoneScheme = ""): boolean {
   const s = cleanScheme(phoneScheme);
-  if (s && href.toLowerCase().startsWith(`${s}://auth-callback`)) return true;
+  if (s) {
+    const low = href.toLowerCase();
+    const base = `${s}://auth-callback`;
+    if (low === base || low.startsWith(`${base}?`) || low.startsWith(`${base}#`) || low.startsWith(`${base}/`)) return true;
+  }
   return Boolean(callbackError(href)) || /[?&#](access_token|refresh_token|code)=/.test(href);
 }
 
@@ -45,41 +49,87 @@ export function oauthErrorCode(err: { code?: string; name?: string; message?: st
   return err.code || "oauth_failed";
 }
 
+// Checks Supabase's public /auth/v1/settings so a disabled provider shows a plain message before redirecting away.
+export async function checkProviderEnabled(
+  provider: Provider,
+  url: string,
+  key: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<boolean | null> {
+  if (!url || !key) return null;
+  try {
+    const r = await fetchFn(`${url.replace(/\/+$/, "")}/auth/v1/settings`, { headers: { apikey: key }, signal: AbortSignal.timeout(8_000) });
+    if (!r.ok) return null;
+    const body = (await r.json().catch(() => null)) as { external?: Record<string, unknown> } | null;
+    const enabled = body?.external?.[provider];
+    return typeof enabled === "boolean" ? enabled : null;
+  } catch {
+    return null;
+  }
+}
+
+// Checks that a phone OAuth callback matches an active sign-in attempt started by this app.
+const PENDING_TTL_MS = 10 * 60_000;
+export const PENDING_KEY = "account:oauth-pending";
+export type PendingAuth = { provider: Provider; startedAt: number };
+export function hasPendingAuth(raw: string | null, now = Date.now()): boolean {
+  if (!raw) return false;
+  try {
+    const p = JSON.parse(raw) as Partial<PendingAuth>;
+    return (p.provider === "google" || p.provider === "apple") && typeof p.startedAt === "number" && now - p.startedAt >= 0 && now - p.startedAt <= PENDING_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
 export async function startOAuth({
   provider,
   phone,
   scheme,
+  hasAppPlugin = true,
   redirectTo,
+  isEnabled,
   authorize,
   openUrl,
+  markPending,
 }: {
   provider: Provider;
   phone: boolean;
   scheme: string;
+  hasAppPlugin?: boolean;
   redirectTo: string;
+  isEnabled?: () => Promise<boolean | null>;
   authorize: (p: Provider, opts: { redirectTo: string; skipBrowserRedirect: boolean }) => Promise<{ url?: string | null; error?: { code?: string; name?: string; message?: string } | null }>;
   openUrl: (url: string) => Promise<void>;
+  markPending?: (pending: PendingAuth) => void;
 }): Promise<void> {
   if (phone && !cleanScheme(scheme)) throw new Error("phone_redirect_missing");
+  if (phone && !hasAppPlugin) throw new Error("phone_plugin_missing");
+  if (isEnabled && (await isEnabled()) === false) throw new Error("provider_disabled");
   const r = await authorize(provider, { redirectTo, skipBrowserRedirect: phone });
   if (r.error) throw new Error(oauthErrorCode(r.error));
   if (!phone) return;
   if (!r.url || !SAFE_URL.test(r.url)) throw new Error("oauth_failed");
+  markPending?.({ provider, startedAt: Date.now() });
   await openUrl(r.url);
 }
 
+// Exchanges a phone OAuth callback using PKCE code only (rejects raw access/refresh token URLs and unsolicited callbacks).
 export async function finishOAuth({
   href,
-  setSession,
+  pending,
   exchangeCode,
+  clearPending,
 }: {
   href: string;
-  setSession: (t: { access_token: string; refresh_token: string }) => Promise<void>;
+  pending: boolean;
   exchangeCode: (code: string) => Promise<void>;
+  clearPending?: () => void;
 }): Promise<void> {
   const parsed = parseAuthCallback(href);
-  if (parsed.kind === "error") throw new Error(parsed.code);
-  if (parsed.kind === "tokens") return setSession({ access_token: parsed.access_token, refresh_token: parsed.refresh_token });
+  if (parsed.kind === "error") { clearPending?.(); throw new Error(parsed.code); }
+  if (!pending) throw new Error("bad_oauth_state");
+  clearPending?.();
   if (parsed.kind === "code") return exchangeCode(parsed.code);
   throw new Error("bad_oauth_callback");
 }

@@ -36,6 +36,7 @@ const WHY: Record<string, string> = {
   bad_oauth_state: "This sign-in link expired or came from another window. Try signing in again.",
   oauth_failed: "Sign-in with that provider didn't finish. Try again in a minute.",
   phone_redirect_missing: "Phone sign-in needs VITE_AUTH_REDIRECT_SCHEME set so the app can reopen (ONLINE.md).",
+  phone_plugin_missing: "Phone sign-in needs the Capacitor App plugin installed. Run npm run phone again (ONLINE.md).",
 };
 export const sayWhy = (code: string) => WHY[code] ?? "Something went wrong and nothing was changed. Try again in a minute.";
 
