@@ -55,6 +55,7 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - supabase/functions/pay/index.ts
 - supabase/functions/pay/pay.ts
 - supabase/photos.sql
+- tests/admin-browser.test.ts
 - tests/admin.test.ts
 - tests/content.test.ts
 - tests/note-trash.test.ts
