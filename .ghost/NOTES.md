@@ -40,6 +40,7 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - src/online/oauth.ts
 - src/online/service.ts
 - src/online/words.ts
+- src/templates/booking/index.tsx
 - src/templates/chat/index.tsx
 - src/templates/chat/logic.ts
 - supabase/chat-push.sql
@@ -48,4 +49,5 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - tests/chat-safety.test.ts
 - tests/native-push.test.ts
 - tests/oauth.test.ts
+- tests/push-data.test.ts
 - tests/push-server.test.ts
