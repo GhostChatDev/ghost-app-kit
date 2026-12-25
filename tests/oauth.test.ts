@@ -48,6 +48,7 @@ test("error wording covers cancellation, disabled providers, conflicts, and expi
 
 test("web and phone OAuth start/finish work with stand-ins and fail cleanly on cancel or bad URL", async () => {
   const opened: string[] = [];
+  const openUrl = async (u: string) => { opened.push(u); };
   let webOpts: { redirectTo: string; skipBrowserRedirect: boolean } | null = null;
   await startOAuth({
     provider: "google",
@@ -55,7 +56,7 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
     scheme: "",
     redirectTo: "https://app.example/",
     authorize: async (_p, opts) => ((webOpts = opts), { url: "https://auth.example/google" }),
-    openUrl: async (u) => void opened.push(u),
+    openUrl,
   });
   assert.deepEqual(webOpts, { redirectTo: "https://app.example/", skipBrowserRedirect: false });
   assert.deepEqual(opened, []);
@@ -66,7 +67,7 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
     scheme: "com.kim.lists",
     redirectTo: "com.kim.lists://auth-callback",
     authorize: async () => ({ url: "https://auth.example/apple" }),
-    openUrl: async (u) => void opened.push(u),
+    openUrl,
   });
   assert.deepEqual(opened, ["https://auth.example/apple"]);
 
@@ -77,7 +78,7 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
       scheme: "",
       redirectTo: "https://app.example/",
       authorize: async () => ({ url: "https://auth.example/google" }),
-      openUrl: async (u) => void opened.push(u),
+      openUrl,
     }),
     /phone_redirect_missing/,
   );
@@ -88,7 +89,7 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
       scheme: "com.kim.lists",
       redirectTo: "com.kim.lists://auth-callback",
       authorize: async () => ({ url: "javascript:alert(1)" }),
-      openUrl: async (u) => void opened.push(u),
+      openUrl,
     }),
     /oauth_failed/,
   );
@@ -137,11 +138,11 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
 test("same-email linked identity keeps the same user id and all saved data", async () => {
   const m = new Map<string, string>();
   const box = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
-  let row: { data: unknown; rev: number } | null = null;
+  const store: { row: { data: unknown; rev: number } | null } = { row: null };
   const saves: Saves = {
-    get: async () => structuredClone(row),
-    add: async (_app, data) => (row ? false : ((row = { data, rev: 1 }), true)),
-    set: async (_app, data, rev) => (row?.rev === rev ? ((row = { data, rev: rev + 1 }), true) : false),
+    get: async () => structuredClone(store.row),
+    add: async (_app, data) => (store.row ? false : ((store.row = { data, rev: 1 }), true)),
+    set: async (_app, data, rev) => (store.row?.rev === rev ? ((store.row = { data, rev: rev + 1 }), true) : false),
   };
   const revive = (raw: unknown) => (Array.isArray(raw) ? raw : []);
   // Person signs in first with email/password ("user-1") and saves items.
@@ -150,5 +151,5 @@ test("same-email linked identity keeps the same user id and all saved data", asy
   // Later signs in with Google/Apple using the same verified email; Supabase links identities to the same "user-1".
   await sync({ box, key: "lists", who: "user-1", saves, revive });
   assert.deepEqual(JSON.parse(box.getItem("lists")!), [{ id: "item-1", text: "Milk" }]);
-  assert.deepEqual(row?.data, [{ id: "item-1", text: "Milk" }]);
+  assert.deepEqual(store.row?.data, [{ id: "item-1", text: "Milk" }]);
 });

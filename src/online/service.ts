@@ -3,7 +3,7 @@ import type { Saves } from "./sync.ts";
 import { authRedirect, homeAddress, isPhone } from "../lib/where.ts";
 import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
-import { finishOAuth, oauthErrorCode, startOAuth, type Provider } from "./oauth.ts";
+import { finishOAuth, startOAuth, type Provider } from "./oauth.ts";
 
 export type { Provider };
 

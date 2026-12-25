@@ -9,11 +9,11 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 - Read PLAN.md, ONLINE.md, online auth files, and tests
 - Update config, words, and redirect/OAuth service logic
 - Add Google and Apple buttons to AccountSheet and callback handling
+- Add tests for config flags, error wording, redirect, and account linking
 - Update ONLINE.md and tick Part 3 in PLAN.md
 
 ## Left
-- Add tests for config flags, error wording, redirect, and account linking (in progress: its work so far is in this save, not checked yet)
-- Commit, verify checks pass, and review line count
+- Commit, verify checks pass, and review line count (in progress: its work so far is in this save, not checked yet)
 
 ## Decisions
 - Existing sign-in code changes may pause for user approval if flagged by Ghost Code
