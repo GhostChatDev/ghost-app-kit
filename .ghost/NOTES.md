@@ -2,16 +2,16 @@
 
 Written by Ghost Code from the task's records after each save.
 
-## Goal
-After phone sign-in no logout call is made and getUser and refresh still work; chat notices go with their message, room or sender and all notices go after one day; booking notices show the person's own time zone with summer time; the server limits chat and booking sending per minute with a plain mes
-
 ## Done
-- (nothing was ticked off yet when this was saved)
+- Read Part 4 and the project rules
+- Add push database, sender, browser and phone registration
+- Connect booking notices to the server
+- Add setup documentation and PLAN.md completion
+- Fix review findings
+- Save and check pull request #8
 
 ## Left
-- Second review 1, 2 and 5: push only when set up, no 'New booking' on edits (in progress: its work so far is in this save, not checked yet)
-- Second review 3 and 4: old notices removed, tapped message always opens
-- Tests fail without each fix, build and GitHub checks pass
+- (none)
 
 ## Decisions
 - I’ll keep the existing app style and avoid unrelated changes.
