@@ -38,9 +38,14 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - src/admin/Editor.tsx
 - src/admin/Messages.tsx
 - src/admin/admin.css
+- src/components/screens.tsx
+- src/main.tsx
 - src/online/content.ts
 - src/online/fetch-live.ts
 - src/studio/Fields.tsx
+- src/studio/View.tsx
+- src/templates/blog/index.tsx
+- src/templates/shop/index.tsx
 - src/web/built.tsx
 - src/web/design.ts
 - supabase/admin.sql

@@ -14,6 +14,7 @@ import * as mine from "./app/index.tsx";
 // The kit and the templates are separate bundles: your project never loads them. showKit: false turns them off.
 const Kit = lazy(() => import("./kit/Kit.tsx"));
 const Studio = lazy(() => import("./studio/Studio.tsx"));
+const Admin = lazy(() => import("./admin/Admin.tsx")); // /#/admin, also when the kit is off (ADMIN.md)
 const StudioView = lazy(() => import("./studio/View.tsx"));
 const templates = import.meta.glob<TemplateModule>("./templates/*/index.tsx");
 // One loader per template, made once: React throws away what a waiting component made, so it can't be made in there.
@@ -21,6 +22,7 @@ const views = Object.fromEntries(Object.entries(templates).map(([file, load]) =>
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const placeOf = () => {
   const h = APP.showKit ? location.hash : "";
+  if (location.hash === "#/admin") return { kind: "admin" as const };
   if (h === "#/studio-view") return { kind: "view" as const };
   if (h.startsWith("#/studio")) return { kind: "studio" as const };
   if (h.startsWith("#/kit")) return { kind: "kit" as const };
@@ -58,7 +60,7 @@ function Root() {
       </SiteContext.Provider>
     );
   }
-  return <Suspense fallback={<div className="page-load" role="status"><span className="visually-hidden">Loading</span></div>}>{place.kind === "kit" ? <Kit /> : place.kind === "studio" ? <Studio /> : place.kind === "view" ? <StudioView /> : <Try id={place.id} path={place.path} />}</Suspense>;
+  return <Suspense fallback={<div className="page-load" role="status"><span className="visually-hidden">Loading</span></div>}>{place.kind === "admin" ? <Admin /> : place.kind === "kit" ? <Kit /> : place.kind === "studio" ? <Studio /> : place.kind === "view" ? <StudioView /> : <Try id={place.id} path={place.path} />}</Suspense>;
 }
 
 void loadFonts(shownStyle());
