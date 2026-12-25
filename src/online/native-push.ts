@@ -33,9 +33,9 @@ export async function registerNativePush(plugin: PushPlugin, platform: PushPlatf
       resolveToken = resolve;
       timeout = setTimeout(() => reject(new Error("The phone did not return a push registration. Check its push setup and try again.")), 15_000);
     });
-    const added = plugin.addListener("registration", ({ value }) => resolveToken(value));
-    const endpoint = await Promise.race([token, added.then(async (handle) => { listening = handle; return token; })]);
+    listening = await plugin.addListener("registration", ({ value }) => resolveToken(value));
     await plugin.register();
+    const endpoint = await token;
     if (!endpoint) throw new Error("The phone returned an empty push registration.");
     await checked(db.from("push_devices").upsert({ person, platform: kind, endpoint, chat: prefs.chat, bookings: prefs.bookings }, { onConflict: "endpoint" }));
     return endpoint;

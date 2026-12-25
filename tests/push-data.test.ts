@@ -24,13 +24,16 @@ test("push devices are private, choices filter delivery, and bookings notify onl
   const { db, as } = await start();
   await as("a", "insert into push_devices (person, platform, endpoint) values (auth.uid(), 'fcm', 'a-token')");
   await as("b", "insert into push_devices (person, platform, endpoint, chat) values (auth.uid(), 'fcm', 'b-token', false)");
+  await as("b", "insert into push_devices (person, platform, endpoint, chat) values (auth.uid(), 'fcm', 'a-token', false) on conflict (endpoint) do update set person = excluded.person, chat = excluded.chat");
+  assert.deepEqual((await db.query<{ person: string }>("select person from push_devices where endpoint = 'a-token'")).rows.map((r) => r.person), [id("b")]);
+  assert.equal((await as("a", "select * from push_devices")).length, 0, "shared registration left the old account");
   await as("c", "insert into push_devices (person, platform, endpoint, bookings) values (auth.uid(), 'fcm', 'c-token', false)");
-  assert.equal((await as("b", "select * from push_devices")).length, 1);
+  assert.equal((await as("b", "select * from push_devices")).length, 2, "both registrations belong to the new account");
   await assert.rejects(as("b", "update push_devices set person = $1", [id("a")]), /row-level security/);
   const endpoints = async (order = false) => (await db.query<{ endpoint: string }>(`select endpoint from push_deliveries${order ? " order by endpoint" : ""}`)).rows.map((r) => r.endpoint);
   await as("b", "select booking_push('Alex', '2027-01-02T10:30:00Z', '/')");
   assert.equal((await db.query<{ n: number }>("select count(*)::int as n from push_notices where person = $1 and kind = 'booking'", [id("b")])).rows[0].n, 1);
-  assert.deepEqual(await endpoints(), ["b-token"]);
+  assert.deepEqual(await endpoints(true), ["a-token", "b-token"]);
   await as("a", "select booking_push('Sam', '2027-01-02T10:30:00Z', '/')");
   assert.deepEqual(await endpoints(true), ["a-token", "b-token"]);
   await assert.rejects(as("", "select booking_push('Nobody', now(), '/')"), /permission denied|sign in first/);

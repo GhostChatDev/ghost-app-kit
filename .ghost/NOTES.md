@@ -23,5 +23,7 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 ## Files touched
 - src/online/native-push.ts
 - src/online/push.ts
+- supabase/push.sql
 - tests/native-push.test.ts
 - tests/push-client.test.ts
+- tests/push-data.test.ts

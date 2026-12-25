@@ -2,11 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerNativePush, disableNativePush, type PushPlugin } from "../src/online/native-push.ts";
 
-const plugin = (receive = "granted", token = "device-token", removed: boolean[] = []): PushPlugin => ({
+const plugin = (receive = "granted", token = "device-token", removed: boolean[] = []): PushPlugin => {
+  let callback: ((event: { value: string }) => void) | undefined;
+  return {
   requestPermissions: async () => ({ receive }),
-  register: async () => undefined,
-  addListener: async (_name, fn) => { queueMicrotask(() => fn({ value: token })); return { remove: async () => { removed.push(true); } }; },
-});
+  register: async () => { queueMicrotask(() => callback?.({ value: token })); },
+  addListener: async (_name, fn) => { callback = fn; return { remove: async () => { removed.push(true); callback = undefined; } }; },
+  };
+};
 const db = (fail = false) => {
   const calls: unknown[] = [];
   const chain = { eq: (key: string, value: unknown) => (calls.push(["eq", key, value]), chain), then: (resolve: (x: unknown) => void) => resolve({ error: fail ? { message: "save failed" } : null }) };

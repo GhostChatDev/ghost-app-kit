@@ -26,6 +26,17 @@ drop policy if exists "own push devices" on public.push_devices;
 create policy "own push devices" on public.push_devices for all to authenticated
   using (person = (select auth.uid())) with check (person = (select auth.uid()));
 
+-- Moving a shared registration to another signed-in person must pass row security:
+-- remove its old owner's row before the upsert's conflict check runs.
+create or replace function public.claim_push_device() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.push_devices where endpoint = new.endpoint and person <> new.person;
+  return new;
+end $$;
+revoke all on function public.claim_push_device() from public, anon, authenticated;
+drop trigger if exists claim_push_device on public.push_devices;
+create trigger claim_push_device before insert on public.push_devices for each row execute function public.claim_push_device();
+
 create table if not exists public.push_notices (
   id uuid primary key default gen_random_uuid(),
   person uuid not null references auth.users (id) on delete cascade,
