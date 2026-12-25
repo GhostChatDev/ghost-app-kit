@@ -1,6 +1,7 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Saves } from "./sync.ts";
 import { homeAddress } from "../lib/where.ts";
+import { removeWithPhotos } from "./remove.ts";
 import { ONLINE } from "./config.ts";
 
 // The only file that knows which service is used. Another service? Write these same functions for it.
@@ -16,6 +17,29 @@ export type Service = {
   remove(): Promise<void>;
   saves: (owner: string) => Saves;
   rooms: Rooms;
+  admin: Admin;
+  photos: Photos;
+};
+// The admin page (supabase/admin.sql). The database refuses everyone who isn't an admin.
+export type Version = { version: number; data: unknown; saved_at: string };
+export type Sent = { id: number; sent_at: string; about: string; name: string; email: string; message: string; done: boolean };
+export type Admin = {
+  is(): Promise<boolean>;
+  saved(key: string): Promise<{ data: unknown; version: number } | null>;
+  publish(key: string, data: unknown, seen: number): Promise<number>;
+  unpublish(key: string): Promise<void>;
+  versions(key: string): Promise<Version[]>;
+  letters(before?: number): Promise<Sent[]>; // 200 at a time, newest first; `before` gives the older ones
+  mark(id: number, done: boolean): Promise<void>;
+  erase(id: number): Promise<void>;
+};
+// Photos (supabase/photos.sql).
+export type Bucket = "public-photos" | "private-photos";
+export type Photos = {
+  add(bucket: Bucket, path: string, photo: Blob): Promise<void>;
+  publicAddress(path: string): string;
+  privateAddress(path: string): Promise<string>; // works for one hour
+  remove(path: string): Promise<void>; // a private one
 };
 // Chat (supabase/chat.sql). Rooms are private; people come in with the invite code.
 export type Room = { id: string; name: string; code: string };
@@ -51,7 +75,39 @@ export function connect(): Service {
     forgot: async (email) => void ok(await db.auth.resetPasswordForEmail(email, { redirectTo: home })),
     setPassword: async (password) => void ok(await db.auth.updateUser({ password })),
     rename: async (name) => void ok(await db.auth.updateUser({ data: { name } })),
-    remove: async () => { ok(await db.rpc("delete_me")); await db.auth.signOut({ scope: "local" }); },
+    remove: async () => {
+      // Their photos go first: deleting the account doesn't delete files. No photo storage set up: nothing to remove.
+      const me = (await db.auth.getUser()).data.user?.id, box = db.storage.from("private-photos");
+      await removeWithPhotos(
+        async () => (me ? ((await box.list(me, { limit: 1000 })).data ?? []).map((f) => `${me}/${f.name}`) : []),
+        async (names) => void ok(await box.remove(names)),
+        async () => void ok(await db.rpc("delete_me")),
+      );
+      await db.auth.signOut({ scope: "local" });
+    },
+    admin: {
+      is: async () => ok(await db.rpc("is_admin")).data === true,
+      saved: async (key) => ok(await db.from("content").select("data, version").eq("key", key).maybeSingle()).data,
+      publish: async (k, d, seen) => {
+        const r = await db.rpc("publish", { k, d, seen });
+        if (r.error?.message.includes("changed elsewhere")) throw new Trouble("changed");
+        return Number(ok(r).data);
+      },
+      unpublish: async (k) => void ok(await db.rpc("unpublish", { k })),
+      versions: async (key) => ok(await db.from("versions").select("version, data, saved_at").eq("key", key).order("version", { ascending: false })).data!,
+      letters: async (before) => {
+        const all = db.from("letters").select("id, sent_at, about, name, email, message, done");
+        return ok(await (before === undefined ? all : all.lt("id", before)).order("id", { ascending: false }).limit(200)).data!;
+      },
+      mark: async (id, done) => void ok(await db.from("letters").update({ done }).eq("id", id)),
+      erase: async (id) => void ok(await db.from("letters").delete().eq("id", id)),
+    },
+    photos: {
+      add: async (bucket, path, photo) => void ok(await db.storage.from(bucket).upload(path, photo, { contentType: photo.type })),
+      publicAddress: (path) => db.storage.from("public-photos").getPublicUrl(path).data.publicUrl,
+      privateAddress: async (path) => ok(await db.storage.from("private-photos").createSignedUrl(path, 3600)).data!.signedUrl,
+      remove: async (path) => void ok(await db.storage.from("private-photos").remove([path])),
+    },
     rooms: {
       mine: async () => ok(await db.from("rooms").select("id, name, code").order("made_at")).data!,
       make: async (room_name, my_name) => ok(await db.rpc("make_room", { room_name, my_name })).data as string,

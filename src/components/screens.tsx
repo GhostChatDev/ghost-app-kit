@@ -4,6 +4,7 @@ import { toDate, today } from "../lib/dates.ts";
 import { monthDays, monthOf, moveMonth, stepDay } from "../lib/month.ts";
 import { readAll, unread, type Notice } from "../lib/notices.ts";
 import { allowed, askToNotify, type Allowed } from "../lib/phone.ts";
+import { shrink } from "../online/photos.ts";
 import { Button } from "./Button.tsx";
 import { EmptyState } from "./EmptyState.tsx";
 import { Field } from "./parts.tsx";
@@ -110,18 +111,23 @@ export function Bell({ notices, onChange }: { notices: Notice[]; onChange: (n: N
 }
 
 // Takes a photo on a phone, or chooses one. Gives it back small enough to save (1200 px, WebP or JPEG).
-export function PhotoButton({ label = "Add a photo", onPhoto }: { label?: string; onPhoto: (src: string) => void }) {
-  const [wrong, setWrong] = useState("");
+// With `describe`, it also asks for words that say what the photo shows, and gives both.
+export function PhotoButton({ label = "Add a photo", describe, onPhoto }: { label?: string; describe?: boolean; onPhoto: (src: string, alt: string) => void }) {
+  const [wrong, setWrong] = useState(""), [taken, setTaken] = useState(""), [alt, setAlt] = useState("");
   const take = async (f?: File) => {
     if (!f) return;
     try {
-      const img = await createImageBitmap(f), k = Math.min(1, 1200 / Math.max(img.width, img.height));
-      const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const webp = c.toDataURL("image/webp", 0.8);
-      onPhoto(webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.8));
+      const src = await shrink(f, 1200);
+      if (describe) (setTaken(src), setAlt(""));
+      else onPhoto(src, "");
       setWrong("");
     } catch { setWrong("This file couldn't be opened as a photo. Try another one."); }
   };
-  return <div className="form"><label className="btn btn-quiet photo-btn"><Camera size={18} aria-hidden="true" /> {label}<input type="file" accept="image/*" onChange={(e) => (void take(e.target.files?.[0]), (e.target.value = ""))} /></label>{wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}</div>;
+  return (
+    <div className="form">
+      <label className="btn btn-quiet photo-btn"><Camera size={18} aria-hidden="true" /> {label}<input type="file" accept="image/*" onChange={(e) => (void take(e.target.files?.[0]), (e.target.value = ""))} /></label>
+      {taken ? <><img src={taken} alt="" width={240} /><Field label="What it shows" hint="Read out to people who can't see it" maxLength={200} value={alt} onChange={(e) => setAlt(e.target.value)} /><Button kind="primary" disabled={!alt.trim()} onClick={() => (onPhoto(taken, alt.trim()), setTaken(""))}>Use this photo</Button></> : null}
+      {wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}
+    </div>
+  );
 }

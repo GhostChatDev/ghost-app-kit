@@ -5,11 +5,12 @@ import { Go, usePath, type Page } from "#src/lib/site.tsx";
 import { Marquee, Reveal, Tilt } from "#src/motion/index.tsx";
 import { styleOf } from "#src/catalog/styles.ts";
 import { tintCss } from "#src/catalog/tint.ts";
-import { goodLink, goodPay, view, type Art as Pic, type Design, type Section } from "./design.ts";
+import { useLive } from "#src/online/content.ts";
+import { goodLink, goodPay, revive, srcOf, view, type Art as Pic, type Design, type Section } from "./design.ts";
 import { Band, Contact, FindUs, Grid, Hero, Logos, LongText, Newsletter, People, Plan, PriceList, Reviews, Site, Slides, Steps, Video } from "./index.tsx";
 
 // Draws a website made in the studio (src/app/site.json). Same sections as the ready templates.
-const pic = (p: Pic | null, first = false): ReactNode => (!p ? null : p.src ? <Picture src={p.src.startsWith("data:") ? p.src : import.meta.env.BASE_URL + p.src} alt={p.alt} first={first} /> : ARTS.includes(p.art as ArtName) ? <Art name={p.art as ArtName} alt={p.alt || undefined} /> : null);
+const pic = (p: Pic | null, first = false): ReactNode => (!p ? null : p.src ? <Picture src={srcOf(p.src, import.meta.env.BASE_URL)} alt={p.alt} first={first} /> : ARTS.includes(p.art as ArtName) ? <Art name={p.art as ArtName} alt={p.alt || undefined} /> : null);
 export const pagesOf = (d: Design): Page[] => [{ path: "/", title: d.name, description: d.description }, ...d.pages.map((p) => ({ path: `/${p.path}/`, title: `${p.name} · ${d.name}`, description: p.description || d.description }))];
 
 function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
@@ -39,7 +40,9 @@ function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
   }
 }
 
-export function Built({ design }: { design: Design }) {
+// `live`: show what was saved on the admin page. The studio turns it off: it shows what you are editing.
+export function Built({ design: built, live = true }: { design: Design; live?: boolean }) {
+  const design = useLive("site", built, revive, live);
   const path = usePath().slice(1, -1), d = view(design, path);
   const at = (place: string) => d.pages.filter((p) => p.place === place).map((p) => [p.name, `/${p.path}/`] as const);
   // The main button is the first page's; a place on that page is only offered there.

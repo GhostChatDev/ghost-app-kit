@@ -51,5 +51,5 @@ export default function View() {
   }, [at]);
   useEffect(() => { scrollTo(0, 0); }, [page]);
   if (!design) return parent === window ? <main><h1 className="visually-hidden">Preview</h1><EmptyState title="Open the studio" text="This page only shows what you make there." action={<a className="btn btn-primary" href="#/studio">Go to the studio</a>} /></main> : <main role="status"><span className="visually-hidden">Loading</span></main>;
-  return <>{at ? <style>{`[data-part="${at}"] { outline: 3px solid var(--focus); outline-offset: -3px; }`}</style> : null}<SiteContext.Provider value={{ path: tidy(page) }}><Built key={page} design={design} /></SiteContext.Provider></>;
+  return <>{at ? <style>{`[data-part="${at}"] { outline: 3px solid var(--focus); outline-offset: -3px; }`}</style> : null}<SiteContext.Provider value={{ path: tidy(page) }}><Built key={page} design={design} live={false} /></SiteContext.Provider></>;
 }

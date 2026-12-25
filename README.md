@@ -146,6 +146,7 @@ It chooses one of 89 ideas in 17 genres, a style, a twist and who it's for, and 
 | [AGENTS.md](AGENTS.md), [PRODUCT.md](PRODUCT.md) | The rules, and what you are making |
 | [ONLINE.md](ONLINE.md) | Accounts, data on every device, forms that send |
 | [PAY.md](PAY.md) | A Buy button, a basket with card payments |
+| [PLAN.md](PLAN.md) | What comes next |
 | [SHIP.md](SHIP.md) | Going online, and on phones |
 
 ## Before you ship
