@@ -11,6 +11,7 @@ description: "Connect accounts, sign in, data on every device, and forms that se
 4. The app must work without an account and without a connection. Never put a sign-in wall in front of something that works on the device.
 5. **A new table?** Add it to `supabase/setup.sql`, never only in the dashboard. In this order: row level security on, `revoke all`, grant only what is needed, one policy per action. Add a test to `tests/online.test.ts`: the owner can, another person can't, a stranger can't.
 6. The secret key stays out of this project. Something needs it (payments, sending email)? That runs on a server, such as a Supabase Edge Function. Say so before you start.
-7. Check: `npm test`, then the person runs `npm run online`, makes an account and sends one form. Until someone did that, say "not tested with the real service".
+7. **Push messages while closed?** Follow ONLINE.md's push section: run the SQL in order, deploy the sender with server-only keys, and connect its webhook secret. Ask for permission only from the person's settings switch. Test Web Push, FCM and APNs separately on real services before claiming delivery.
+8. Check: `npm test`, then the person runs `npm run online`, makes an account and sends one form. Until someone did that, say "not tested with the real service".
 
 Finish with `review`.
