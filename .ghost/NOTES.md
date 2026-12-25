@@ -22,6 +22,7 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 - Use Supabase OAuth (signInWithOAuth / URL callback handling) matching the repo's existing online service pattern
 
 ## Files touched
+- .env.example
 - ONLINE.md
 - PLAN.md
 - src/admin/Admin.tsx
@@ -36,3 +37,4 @@ Google and Apple buttons show only when enabled and stay hidden by default; Web 
 - src/templates/chat/logic.ts
 - supabase/chat-safety.sql
 - tests/chat-safety.test.ts
+- tests/oauth.test.ts

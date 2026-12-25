@@ -47,10 +47,12 @@ Part 2 was tested with PGlite Postgres and browser stand-ins, not yet with a rea
 Look at first: `supabase/chat.sql`, `src/templates/chat/`, `src/online/service.ts`.
 
 ## Part 3. Sign in with Google and Apple
-- [ ] Two buttons on the account screen, shown only when they are set up
-- [ ] Works on the web and in the phone apps
-- [ ] Someone who already has an account with that email keeps their things
-- [ ] The steps for the owner, for both companies, in ONLINE.md
+- [x] Two buttons on the account screen, shown only when they are set up
+- [x] Works on the web and in the phone apps
+- [x] Someone who already has an account with that email keeps their things
+- [x] The steps for the owner, for both companies, in ONLINE.md
+
+Part 3 was tested with unit tests and stand-ins, not yet with real Google, Apple or Supabase developer accounts (that is Part 6).
 
 Look at first: `src/components/AccountSheet.tsx`, `src/online/service.ts`, `src/lib/where.ts`. Check Apple's current rules about offering its sign in next to others.
 
