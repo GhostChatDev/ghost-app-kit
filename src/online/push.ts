@@ -73,6 +73,8 @@ export async function disablePush(db: PushClient, endpoint?: string): Promise<vo
   if (current) await checked(db.from("push_devices").delete().eq("endpoint", current).eq("person", user.id));
   await subscription?.unsubscribe();
 }
+// This browser stops getting messages, whoever asked for them.
+export const quietBrowser = async (): Promise<void> => void (await (await browserSubscription())?.unsubscribe());
 export async function savePushPreferences(db: PushClient, prefs: PushPreferences): Promise<void> {
   const person = await signedInId(db);
   await checked(db.from("push_devices").update({ chat: prefs.chat, bookings: prefs.bookings }).eq("person", person));

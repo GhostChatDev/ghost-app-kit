@@ -68,29 +68,60 @@ drop trigger if exists delete_push_device on public.push_deliveries;
 create trigger delete_push_device instead of delete on public.push_deliveries for each row execute function public.delete_push_device();
 
 -- Tell the Edge Function only after the notice is safely stored. Payload and secret are checked again there.
-create or replace function public.send_push_notice() returns trigger language plpgsql security definer set search_path = '' as $$
+-- Where to call and its secret are kept in Supabase's Vault (ONLINE.md), or in the database settings where there is no Vault.
+create or replace function public.push_setting(setting text) returns text language plpgsql security definer set search_path = '' as $$
+declare found text;
 begin
-  if coalesce(current_setting('app.push_webhook_url', true), '') <> ''
-    and to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null then
+  if to_regclass('vault.decrypted_secrets') is not null then
+    execute 'select decrypted_secret from vault.decrypted_secrets where name = $1 limit 1' into found using setting;
+  end if;
+  return coalesce(nullif(found, ''), nullif(current_setting('app.' || setting, true), ''));
+end $$;
+revoke all on function public.push_setting(text) from public, anon, authenticated;
+create or replace function public.send_push_notice() returns trigger language plpgsql security definer set search_path = '' as $$
+declare address text;
+begin
+  address := public.push_setting('push_webhook_url');
+  if address is not null and to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is not null then
     perform net.http_post(
-      url := current_setting('app.push_webhook_url', true),
-      headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', current_setting('app.push_webhook_secret', true)),
-      body := jsonb_build_object('type', 'INSERT', 'record', row_to_json(new)::jsonb - 'person'),
+      url := address,
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', public.push_setting('push_webhook_secret')),
+      body := jsonb_build_object('type', 'INSERT', 'record', to_jsonb(new) - 'person' - 'message'),
       timeout_milliseconds := 5000
     );
   end if;
+  return null;
+exception when others then
+  raise warning 'push message not sent: %', sqlerrm; -- the chat message or booking itself still counts
   return null;
 end $$;
 revoke all on function public.send_push_notice() from public, anon, authenticated;
 drop trigger if exists send_push_notice on public.push_notices;
 create trigger send_push_notice after insert on public.push_notices for each row execute function public.send_push_notice();
 
-create or replace function public.booking_push(person_name text, at timestamptz, link text default '/') returns void language plpgsql security definer set search_path = '' as $$
+-- The function deletes a notice once it is sent. One it never got is cleared here, with the next one.
+create or replace function public.clear_push_notices() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.push_notices where made_at < now() - interval '1 hour';
+  return null;
+end $$;
+revoke all on function public.clear_push_notices() from public, anon, authenticated;
+drop trigger if exists clear_push_notices on public.push_notices;
+create trigger clear_push_notices after insert on public.push_notices for each statement execute function public.clear_push_notices();
+
+drop function if exists public.booking_push(text, timestamptz, text); -- the one that only knew UTC
+create or replace function public.booking_push(person_name text, at timestamptz, link text default '/', zone text default 'UTC') returns void language plpgsql security definer set search_path = '' as $$
+declare clock text;
 begin
   if auth.uid() is null then raise exception 'sign in first'; end if;
+  begin
+    clock := to_char(at at time zone zone, 'YYYY-MM-DD HH24:MI') || case when zone = 'UTC' then ' UTC' else '' end;
+  exception when others then
+    clock := to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC'; -- a place this database doesn't know
+  end;
   insert into public.push_notices (person, kind, title, text, url) values
-    (auth.uid(), 'booking', 'New booking', left(trim(person_name), 120) || ' · ' || to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC', link);
+    (auth.uid(), 'booking', 'New booking', left(trim(person_name), 120) || ' · ' || clock, link);
 end $$;
-revoke all on function public.booking_push(text, timestamptz, text) from public, anon, authenticated;
-grant execute on function public.booking_push(text, timestamptz, text) to authenticated;
+revoke all on function public.booking_push(text, timestamptz, text, text) from public, anon, authenticated;
+grant execute on function public.booking_push(text, timestamptz, text, text) to authenticated;
 notify pgrst, 'reload schema';

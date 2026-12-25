@@ -7,7 +7,7 @@ import { homeAddress } from "#src/lib/where.ts";
 import { getService, openAccount, useAccount } from "#src/online/account.ts";
 import { hasAccounts } from "#src/online/config.ts";
 import { sayWhy } from "#src/online/words.ts";
-import { codeIn, invite, linesOf, ownerName, revive, type Room } from "./logic.ts";
+import { codeIn, invite, linesOf, ownerName, revive, roomIn, type Room } from "./logic.ts";
 
 // Private rooms for people who have the invite code. Without a service it is a practice room only you can see.
 const NAME = "Round Table";
@@ -29,22 +29,25 @@ function Practice() {
 
 function Rooms() {
   const { who, ready } = useAccount();
-  const [rooms, setRooms] = useState<Room[] | null>(null), [at, setAt] = useState(""), [wrong, setWrong] = useState(""), [adding, setAdding] = useState(false);
+  const [rooms, setRooms] = useState<Room[] | null>(null), [at, goTo] = useState(() => roomIn(location.hash)), [wrong, setWrong] = useState(""), [adding, setAdding] = useState(false);
   const [close] = useState(() => () => setAdding(false));
   const { say, toast } = useToast();
+  // Going anywhere by hand ends the address a push message opened.
+  const setAt = useCallback((id: string) => { if (roomIn(location.hash)) history.replaceState(null, "", location.pathname + location.search); goTo(id); }, []);
   const load = useCallback(async () => {
     try { setRooms(await (await getService()).rooms.mine()); setWrong(""); } catch (e) { setWrong(sayWhy((e as Error).message)); }
   }, []);
   const updateRoom = useCallback((next: Room) => setRooms((rs) => rs && rs.map((x) => (x.id === next.id ? next : x))), []);
   const id = who?.id;
   useEffect(() => { void getService().catch((e) => setWrong(sayWhy((e as Error).message))); }, []);
-  useEffect(() => { setRooms(null); setAt(""); if (id) void load(); }, [id, load]);
+  useEffect(() => { setRooms(null); goTo(roomIn(location.hash)); if (id) void load(); }, [id, load]);
+  useEffect(() => { const on = () => { const r = roomIn(location.hash); if (r) goTo(r), void load(); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, [load]);
   const room = rooms?.find((r) => r.id === at);
   const removed = useCallback((rid: string, name: string) => {
     setRooms((rs) => rs && rs.filter((x) => x.id !== rid));
     setAt("");
     say(`You are no longer in ${name}.`);
-  }, [say]);
+  }, [say, setAt]);
   const share = async (r: Room) => {
     const done = await shareText(invite(r, homeAddress()));
     if (done !== "shared") say(done === "copied" ? "Invite copied. Send it to someone you trust." : `The code is ${r.code}`);

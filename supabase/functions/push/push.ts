@@ -107,17 +107,15 @@ export async function secretsEqual(given: string, expected: string): Promise<boo
 }
 
 // RFC 8291: ECDH, auth secret, aes128gcm header and one encrypted record.
-export async function encryptWebPush(payload: string, p256dh: string, auth: string, vapidPublic: string): Promise<{ body: Uint8Array; publicKey: string }> {
-  const userPublic = await ecPublic(p256dh), authSecret = fromB64url(auth), rawPublic = fromB64url(vapidPublic);
-  if (authSecret.length !== 16 || rawPublic.length !== 65 || rawPublic[0] !== 4) throw new Error("Invalid Web Push keys");
+export async function encryptWebPush(payload: string, p256dh: string, auth: string): Promise<{ body: Uint8Array; publicKey: string }> {
+  const rawUser = fromB64url(p256dh), authSecret = fromB64url(auth), userPublic = await ecPublic(p256dh);
+  if (authSecret.length !== 16) throw new Error("Invalid Web Push keys");
   const local = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: userPublic }, local.privateKey, 256);
   const rawLocal = new Uint8Array(await crypto.subtle.exportKey("raw", local.publicKey));
   const ecdhSecret = await hkdfExtract(authSecret, new Uint8Array(shared));
-  const keyInfo = bytes(`WebPush: info\0${b64url(rawLocal)}${b64url(rawPublic)}`);
-  // Info contains raw uncompressed points, not base64url text.
-  const info = concat(bytes("WebPush: info\0"), rawLocal, rawPublic);
-  void keyInfo;
+  // Both keys as raw points, the browser's first. The VAPID key has no part in this: it only signs the request.
+  const info = concat(bytes("WebPush: info\0"), rawUser, rawLocal);
   const ikm = await hkdfExpand(ecdhSecret, info, 32);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const aesKey = await hkdfExpand(await hkdfExtract(salt, ikm), bytes("Content-Encoding: aes128gcm\0"), 16);
@@ -125,7 +123,7 @@ export async function encryptWebPush(payload: string, p256dh: string, auth: stri
   const aes = await crypto.subtle.importKey("raw", aesKey, "AES-GCM", false, ["encrypt"]);
   const plaintext = concat(bytes(payload), Uint8Array.of(2));
   const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, plaintext));
-  const header = concat(salt, Uint8Array.of(0, 0, 0, 4, 0, 65), rawLocal);
+  const header = concat(salt, Uint8Array.of(0, 0, 16, 0, 65), rawLocal); // records of 4096 bytes, a key of 65
   return { body: concat(header, encrypted), publicKey: b64url(rawLocal) };
 }
 
@@ -141,13 +139,13 @@ export async function vapidAuthorization(endpoint: string, env: Env, now = Date.
 
 export async function sendWeb(device: Device, payload: string, env: Env, web: typeof fetch, now = Date.now()): Promise<Response> {
   if (!device.keys.p256dh || !device.keys.auth) throw new Error("Missing Web Push keys");
-  const encrypted = await encryptWebPush(payload, device.keys.p256dh, device.keys.auth, env.VAPID_PUBLIC_KEY ?? "");
+  const encrypted = await encryptWebPush(payload, device.keys.p256dh, device.keys.auth);
   return web(device.endpoint, {
     method: "POST",
     headers: {
       Authorization: await vapidAuthorization(device.endpoint, env, now),
       "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-      TTL: "60", Urgency: "high", "Content-Length": String(encrypted.body.length),
+      TTL: "86400", Urgency: "high", "Content-Length": String(encrypted.body.length),
     },
     body: encrypted.body,
     signal: AbortSignal.timeout(10_000),
@@ -190,9 +188,14 @@ export async function sendFcm(device: Device, notice: Notice, env: Env, web: typ
   });
 }
 
-export async function apnsAuthorization(env: Env, now = Date.now()): Promise<string> {
-  const key = await privatePem(env.APNS_PRIVATE_KEY ?? "", "ECDSA");
-  return jwt({ alg: "ES256", kid: env.APNS_KEY_ID }, { iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000) }, key, "ES256");
+// Apple refuses a new pass more than once in 20 minutes, and one older than an hour: one is used for 40.
+let apnsPass: { of: string; until: number; value: Promise<string> } | null = null;
+export function apnsAuthorization(env: Env, now = Date.now()): Promise<string> {
+  const of = JSON.stringify([env.APNS_KEY_ID, env.APNS_TEAM_ID, env.APNS_PRIVATE_KEY]);
+  if (apnsPass?.of === of && now < apnsPass.until) return apnsPass.value;
+  const value = privatePem(env.APNS_PRIVATE_KEY ?? "", "ECDSA").then((key) => jwt({ alg: "ES256", kid: env.APNS_KEY_ID }, { iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000) }, key, "ES256"));
+  apnsPass = { of, until: now + 40 * 60_000, value };
+  return value;
 }
 export async function sendApns(device: Device, notice: Notice, env: Env, web: typeof fetch, now = Date.now()): Promise<Response> {
   const configured = (env.APNS_HOST ?? "api.push.apple.com").trim();
@@ -219,11 +222,11 @@ export function validateDevice(value: unknown): Device | null {
   return { id, platform: row.platform, endpoint, keys: { p256dh, auth } };
 }
 
-function restUrl(env: Env, query: string): string {
+function restUrl(env: Env, query: string, table = "push_deliveries"): string {
   const base = (env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
   const url = new URL(base);
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Invalid Supabase URL");
-  return `${base}/rest/v1/push_deliveries?${query}`;
+  return `${base}/rest/v1/${table}?${query}`;
 }
 function restHeaders(env: Env): Record<string, string> {
   const key = (env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
@@ -234,6 +237,12 @@ async function removeDevice(device: Device, env: Env, web: typeof fetch): Promis
     method: "DELETE", headers: { ...restHeaders(env), Prefer: "return=minimal" }, signal: AbortSignal.timeout(10_000),
   });
   return response.ok;
+}
+// The words were sent, or can't be: nobody tries again, so they don't stay. If this fails, push.sql clears them within the hour.
+async function removeNotice(notice: Notice, env: Env, web: typeof fetch): Promise<void> {
+  await web(restUrl(env, `id=eq.${encodeURIComponent(notice.id)}`, "push_notices"), {
+    method: "DELETE", headers: { ...restHeaders(env), Prefer: "return=minimal" }, signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
 }
 async function deliver(device: Device, notice: Notice, payload: string, env: Env, web: typeof fetch, now: number): Promise<"sent" | "failed" | "deleted"> {
   try {
@@ -276,6 +285,7 @@ export async function answer(req: Request, env: Env, web: typeof fetch = fetch, 
   if (!Array.isArray(rows)) return say(502, { wrong: "device service" });
   const devices = rows.map(validateDevice);
   const outcomes = await Promise.all(devices.map((device) => device ? deliver(device, notice, payload, env, web, now) : Promise.resolve("failed" as const)));
+  await removeNotice(notice, env, web); // after the devices: they are found through it
   const result: Result = { sent: 0, failed: 0, deleted: 0 };
   for (const outcome of outcomes) result[outcome]++;
   return say(200, result);

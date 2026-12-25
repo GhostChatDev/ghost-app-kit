@@ -26,6 +26,7 @@ const WHY: Record<string, string> = {
   no_message: "That message is no longer there.",
   PGRST205: "Chat isn't set up yet. The owner of this app still has to run supabase/chat.sql and supabase/chat-safety.sql (ONLINE.md).",
   unsaved: "Not everything is saved to your account yet, so nothing was removed. Check your connection and try again.",
+  push_still_on: "Messages to this device could not be stopped, so you are still signed in. Check your connection and try again.",
   auth_cancelled: "Sign-in was cancelled. You are still signed out.",
   access_denied: "Sign-in was cancelled or refused. Try again when you're ready.",
   provider_disabled: "That sign-in button isn't turned on in Supabase yet (ONLINE.md).",

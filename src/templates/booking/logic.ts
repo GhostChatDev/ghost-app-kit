@@ -29,6 +29,7 @@ export function book(s: State, b: Booking): State {
   if (!b.who.trim() || !free(s, b.day, b.minutes, undefined, b.id).includes(b.start)) return s;
   return { ...s, bookings: [...s.bookings.filter((x) => x.id !== b.id), { ...b, who: b.who.trim() }] };
 }
+export const isNew = (s: State, b: Booking) => !s.bookings.some((x) => x.id === b.id);
 export const cancel = (s: State, id: string): State => ({ ...s, bookings: s.bookings.filter((b) => b.id !== id) });
 export const at = (b: Booking) => { const d = toDate(b.day); d.setHours(Math.floor(b.start / 60), b.start % 60, 0, 0); return d.getTime(); };
 export const reminders = (s: State, now: number): Reminder[] => s.bookings.filter((b) => at(b) > now - 7_200_000).sort((a, b) => at(a) - at(b)).slice(0, 50).map((b) => ({ id: `${b.id}:${b.day}:${b.start}`, title: `${b.who} at ${clock(b.start)}`, text: s.services.find((x) => x.id === b.service)?.name ?? "", at: at(b) - 30 * 60_000 }));

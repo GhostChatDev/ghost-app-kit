@@ -19,8 +19,9 @@ const keep = async (req, res) => {
   return res;
 };
 
-// Only a same-origin relative path ("/…", no "//host") may become a link.
+// Only a path inside this site ("/…", no "//host") may become a link. The site itself may live in a folder.
 const safeUrl = (url) => (typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : "/");
+const inSite = (url) => new URL(`.${safeUrl(url)}`, self.registration.scope).href;
 
 self.addEventListener("push", (e) => {
   let data = null;
@@ -43,27 +44,19 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL(safeUrl(e.notification.data?.url), location.origin).href;
+  const url = inSite(e.notification.data?.url);
   e.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const sameOrigin = windows.find((c) => {
-        try {
-          return new URL(c.url).origin === location.origin;
-        } catch {
-          return false;
+      const mine = windows.find((c) => c.url.startsWith(self.registration.scope));
+      try {
+        if (mine) {
+          await mine.focus();
+          await mine.navigate(url);
+          return;
         }
-      });
-      if (sameOrigin) {
-        if ("focus" in sameOrigin) await sameOrigin.focus();
-        if ("navigate" in sameOrigin) {
-          try {
-            await sameOrigin.navigate(url);
-          } catch {
-            /* closed mid-click: open a fresh window below */
-          }
-        }
-        return;
+      } catch {
+        /* closed mid-click, or a window this copy may not move: open a fresh one below */
       }
       await self.clients.openWindow(url);
     })(),

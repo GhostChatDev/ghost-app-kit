@@ -28,10 +28,19 @@ export const manifestUrlScheme = (s: string, scheme: string) => {
   return s.replace(/(\s*<\/activity>)/, `\n${filter}$1`);
 };
 
+// Hands Apple's answer to the push part; without it a phone waits for a registration that never comes.
+export const appDelegate = (s: string) => {
+  const end = s.lastIndexOf("}");
+  if (end < 0 || s.includes("capacitorDidRegisterForRemoteNotifications")) return s;
+  const pass = (what: string, value: string, type: string, name: string) => `\n    func application(_ application: UIApplication, ${what} ${value}: ${type}) {\n        NotificationCenter.default.post(name: .${name}, object: ${value})\n    }\n`;
+  return s.slice(0, end) + pass("didRegisterForRemoteNotificationsWithDeviceToken", "deviceToken", "Data", "capacitorDidRegisterForRemoteNotifications")
+    + pass("didFailToRegisterForRemoteNotificationsWithError", "error", "Error", "capacitorDidFailToRegisterForRemoteNotifications") + s.slice(end);
+};
+
 const PARTS = ["core", "cli", "android", "ios", "app", "browser", "filesystem", "local-notifications", "push-notifications", "share"].map((p) => `@capacitor/${p}@^9`);
 // Any missing part means installing again, so a phone project made before a new part gets it too.
 export const needsParts = (has: (path: string) => boolean): boolean => PARTS.some((p) => !has(`node_modules/${p.slice(0, p.lastIndexOf("@"))}`));
-const NATIVE = `import { App } from "@capacitor/app";
+export const NATIVE = `import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications as Later } from "@capacitor/local-notifications";
@@ -43,6 +52,8 @@ import { registerNativePush, disableNativePush } from "../online/native-push.ts"
 import type { Native } from "../lib/phone.ts";
 
 // What only a phone can do. Written by \`npm run phone\`; src/lib/phone.ts uses it when it is here. On a website it does nothing.
+// A tapped message opens its own screen.
+if (Capacitor.isNativePlatform()) void PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => { const url: unknown = notification.data?.url; if (typeof url === "string" && url.startsWith("/#/")) location.hash = url.slice(1); });
 const allowed = async () => (await Later.checkPermissions()).display === "granted";
 export const connect = (): Native | null => (!Capacitor.isNativePlatform() ? null : {
   allowed,
@@ -66,8 +77,9 @@ export const connect = (): Native | null => (!Capacitor.isNativePlatform() ? nul
     onBrowserClosed: (fn) => Browser.addListener("browserFinished", fn),
   },
   push: {
-    register: (db, prefs) => registerNativePush(PushNotifications, Capacitor.getPlatform(), db, prefs),
-    disable: (db) => disableNativePush(Capacitor.getPlatform(), db),
+    register: (db, prefs) => registerNativePush(PushNotifications, Capacitor.getPlatform() === "ios" ? "ios" : "android", db, prefs),
+    disable: (db, endpoint) => disableNativePush(db, endpoint),
+    quiet: () => PushNotifications.unregister(),
   },
 });
 `;
@@ -105,7 +117,7 @@ async function main() {
     writeFileSync("capacitor.config.json", configOf(id!, APP.name));
   } else if (id && JSON.parse(readFileSync("capacitor.config.json", "utf8")).appId !== id) stop("This app already has another id, in capacitor.config.json. Changing it makes it a new app for the stores.");
   if (needsParts(existsSync)) run("npm", ["install", ...PARTS]);
-  if (!existsSync("src/native/index.ts") || !readFileSync("src/native/index.ts", "utf8").includes("registerNativePush")) { mkdirSync("src/native", { recursive: true }); writeFileSync("src/native/index.ts", NATIVE); }
+  if (!existsSync("src/native/index.ts") || !readFileSync("src/native/index.ts", "utf8").includes("PushNotifications.unregister")) { mkdirSync("src/native", { recursive: true }); writeFileSync("src/native/index.ts", NATIVE); }
   run("npm", ["run", "build"]);
   let made = false;
   for (const p of ["android", "ios"]) if (!existsSync(p)) { run("npx", ["cap", "add", p]); made = true; }
@@ -115,6 +127,8 @@ async function main() {
     const next = plist(readFileSync("ios/App/App/Info.plist", "utf8"));
     writeFileSync("ios/App/App/Info.plist", scheme ? plistUrlScheme(next, scheme) : next);
   }
+  const delegate = "ios/App/App/AppDelegate.swift";
+  if (existsSync(delegate)) writeFileSync(delegate, appDelegate(readFileSync(delegate, "utf8")));
   if (scheme && existsSync("android/app/src/main/AndroidManifest.xml")) {
     writeFileSync("android/app/src/main/AndroidManifest.xml", manifestUrlScheme(readFileSync("android/app/src/main/AndroidManifest.xml", "utf8"), scheme));
   }
