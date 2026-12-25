@@ -82,6 +82,20 @@ test("a booking says the time on the person's own clock, and UTC by name when th
   await db.close();
 });
 
+test("the sender may read, take out a dead device and clear a sent notice, on a project that grants nothing by itself", async () => {
+  const { db, as, words } = await start("create role service_role bypassrls; grant usage on schema public to service_role;");
+  await as("a", "insert into push_devices (person, platform, endpoint) values (auth.uid(), 'fcm', 'a-token')");
+  await as("a", "select booking_push('Alex', now())");
+  await db.exec("set role service_role");
+  const [row] = (await db.query<{ id: string; notice_id: string }>("select * from push_deliveries")).rows;
+  await db.query("delete from push_deliveries where id = $1", [row.id]);
+  await db.query("delete from push_notices where id = $1", [row.notice_id]);
+  await db.exec("reset role");
+  assert.deepEqual(await words(), []);
+  assert.equal((await db.query("select 1 from push_devices")).rows.length, 0);
+  await db.close();
+});
+
 const NET = `create schema net; create table net.calls (url text, headers jsonb, body jsonb);
   create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint language sql as $$ insert into net.calls values (url, headers, body); select 1::bigint $$;`;
 const VAULT = `create schema vault; create table vault.decrypted_secrets (name text, decrypted_secret text);`;

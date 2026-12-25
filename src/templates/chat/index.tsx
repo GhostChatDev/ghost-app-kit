@@ -41,7 +41,7 @@ function Rooms() {
   const id = who?.id;
   useEffect(() => { void getService().catch((e) => setWrong(sayWhy((e as Error).message))); }, []);
   useEffect(() => { setRooms(null); goTo(roomIn(location.hash)); if (id) void load(); }, [id, load]);
-  useEffect(() => { const on = () => { const r = roomIn(location.hash); if (r) goTo(r), void load(); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, [load]);
+  useEffect(() => { const on = () => { const r = roomIn(location.hash); if (!r) return; goTo(r); if (id) void load(); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, [id, load]);
   const room = rooms?.find((r) => r.id === at);
   const removed = useCallback((rid: string, name: string) => {
     setRooms((rs) => rs && rs.filter((x) => x.id !== rid));

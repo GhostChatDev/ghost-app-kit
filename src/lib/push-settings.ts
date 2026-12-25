@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { getService, useAccount } from "../online/account.ts";
 import { ONLINE } from "../online/config.ts";
-import { choicesOf, PUSH_KEY, revivePush } from "../online/push-away.ts";
+import { choicesOf, inTurn, PUSH_KEY, revivePush } from "../online/push-away.ts";
 import { useStored } from "./stored.ts";
 import { phonePush } from "./phone.ts";
 import { disablePush, enablePush, browserSubscription, type PushPreferences } from "../online/push.ts";
@@ -12,7 +12,7 @@ export function usePush() {
   const { value: stored, set, again } = useStored(PUSH_KEY, revivePush);
   useEffect(() => again(), [who?.id, again]); // signing out clears them
   const mine = choicesOf(stored, who?.id), prefs = { chat: mine.chat, bookings: mine.bookings };
-  const change = async (next: PushPreferences) => {
+  const change = (next: PushPreferences) => inTurn(async () => {
     if (!who) throw new Error("Sign in to choose messages.");
     const before = stored, owner = who.id;
     set({ ...next, owner, endpoint: mine.endpoint });
@@ -32,6 +32,6 @@ export function usePush() {
         set({ ...next, owner, endpoint: subscription?.endpoint });
       }
     } catch (e) { set(before); throw e; }
-  };
+  });
   return { prefs, change, who };
 }

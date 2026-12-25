@@ -51,8 +51,7 @@ self.addEventListener("notificationclick", (e) => {
       const mine = windows.find((c) => c.url.startsWith(self.registration.scope));
       try {
         if (mine) {
-          await mine.focus();
-          await mine.navigate(url);
+          await ((await mine.navigate(url)) ?? mine).focus(); // focus last: it uses up the tap, and a new window needs one
           return;
         }
       } catch {

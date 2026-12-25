@@ -57,6 +57,13 @@ from public.push_devices d join public.push_notices n on n.person = d.person
 where case n.kind when 'chat' then d.chat else d.bookings end;
 revoke all on public.push_deliveries from anon, authenticated;
 
+-- The function may read what to send, take out a device that is gone, and clear a sent notice. Newer projects grant nothing by themselves.
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select, delete on public.push_deliveries, public.push_notices to service_role;
+  end if;
+end $$;
+
 -- Expired registrations are removed through this view by the service role only.
 create or replace function public.delete_push_device() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -99,7 +106,7 @@ revoke all on function public.send_push_notice() from public, anon, authenticate
 drop trigger if exists send_push_notice on public.push_notices;
 create trigger send_push_notice after insert on public.push_notices for each row execute function public.send_push_notice();
 
--- The function deletes a notice once it is sent. One it never got is cleared here, with the next one.
+-- The function deletes a notice once it is sent. One it never got is cleared here, by the first new notice after an hour.
 create or replace function public.clear_push_notices() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.push_notices where made_at < now() - interval '1 hour';

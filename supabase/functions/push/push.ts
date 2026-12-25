@@ -238,7 +238,7 @@ async function removeDevice(device: Device, env: Env, web: typeof fetch): Promis
   });
   return response.ok;
 }
-// The words were sent, or can't be: nobody tries again, so they don't stay. If this fails, push.sql clears them within the hour.
+// The words were sent, or can't be: nobody tries again, so they don't stay. If this fails, the next notice clears them (push.sql).
 async function removeNotice(notice: Notice, env: Env, web: typeof fetch): Promise<void> {
   await web(restUrl(env, `id=eq.${encodeURIComponent(notice.id)}`, "push_notices"), {
     method: "DELETE", headers: { ...restHeaders(env), Prefer: "return=minimal" }, signal: AbortSignal.timeout(10_000),

@@ -3,7 +3,7 @@ import { useStored } from "../lib/stored.ts";
 import { phoneAuth, phonePush } from "../lib/phone.ts";
 import { ONLINE, hasAccounts } from "./config.ts";
 import { cancelPendingAuth, isAuthCallbackUrl, PENDING_KEY, stripAuthErrorUrl } from "./oauth.ts";
-import { stopPush } from "./push-away.ts";
+import { inTurn, PUSH_KEY, stopPush } from "./push-away.ts";
 import { disablePush, quietBrowser } from "./push.ts";
 import type { Person, Service } from "./service.ts";
 import { forget, sync } from "./sync.ts";
@@ -61,10 +61,10 @@ export const syncAll = async () => (await Promise.all([...kept.keys()].map(syncO
 // This device stops getting the messages of whoever is signed in (or was: `keep` is the person whose own choices stay).
 async function endPush(row: boolean, keep?: string) {
   const native = await phonePush();
-  await stopPush(localStorage, {
+  await inTurn(() => stopPush(localStorage, {
     ...(row ? { row: async (endpoint: string) => { const db = (await getService()).pushClient(); await (native ? native.disable(db, endpoint) : disablePush(db, endpoint)); } } : {}),
     quiet: () => (native ? native.quiet() : quietBrowser()),
-  }, keep);
+  }, keep));
 }
 // Leaves the account. `clean` also takes what is saved off this device, but only once the account really has it all.
 export async function leave(clean: boolean) {
@@ -76,7 +76,8 @@ export async function leave(clean: boolean) {
 // The account is gone, so what is on this device belongs to nobody's account any more. It stays here.
 export async function removeAccount() {
   await (await getService()).remove();
-  await endPush(false).catch(() => undefined); // its rows went with the account
+  await endPush(false).catch(() => undefined);
+  localStorage.removeItem(PUSH_KEY); // its rows went with the account
   for (const key of kept.keys()) forget(localStorage, key, false);
 }
 

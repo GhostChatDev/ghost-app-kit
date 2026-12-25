@@ -79,7 +79,7 @@ export const connect = (): Native | null => (!Capacitor.isNativePlatform() ? nul
   push: {
     register: (db, prefs) => registerNativePush(PushNotifications, Capacitor.getPlatform() === "ios" ? "ios" : "android", db, prefs),
     disable: (db, endpoint) => disableNativePush(db, endpoint),
-    quiet: () => PushNotifications.unregister(),
+    quiet: async () => { await PushNotifications.unregister(); return Capacitor.getPlatform() === "ios"; }, // Android answers before it is done
   },
 });
 `;

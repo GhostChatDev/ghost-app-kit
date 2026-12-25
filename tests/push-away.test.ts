@@ -1,7 +1,7 @@
 // Signing out on a shared device: the next person never sees the first person's messages.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PUSH_KEY, choicesOf, stopPush } from "../src/online/push-away.ts";
+import { PUSH_KEY, choicesOf, inTurn, stopPush } from "../src/online/push-away.ts";
 
 const box = (saved?: unknown) => {
   const m = new Map<string, string>(saved ? [[PUSH_KEY, JSON.stringify(saved)]] : []);
@@ -38,6 +38,21 @@ test("neither works: signing out says so and keeps the note, so it can be tried 
   const b = box(ann);
   await assert.rejects(stopPush(b, device({ row: true, quiet: true })), /push_still_on/);
   assert.equal(b.m.size, 1);
+});
+
+test("the server can't be reached and the phone can't say it stopped (Android): not signed out as if it had", async () => {
+  const b = box(ann);
+  await assert.rejects(stopPush(b, { row: async () => { throw new Error("offline"); }, quiet: async () => false }), /push_still_on/);
+  assert.equal(b.m.size, 1);
+  await stopPush(b, { row: async () => undefined, quiet: async () => false });
+  assert.equal(b.m.size, 0, "with the row gone it is certain");
+});
+
+test("a switch still being saved is finished before signing out looks, also when it fails", async () => {
+  const did: string[] = [];
+  const save = inTurn(async () => { await new Promise((r) => setTimeout(r, 20)); did.push("saved"); throw new Error("no"); });
+  await Promise.all([assert.rejects(save), inTurn(async () => void did.push("signed out"))]);
+  assert.deepEqual(did, ["saved", "signed out"]);
 });
 
 test("the row is gone but the device can't be stopped: that is enough", async () => {
