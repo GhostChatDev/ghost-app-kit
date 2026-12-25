@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { sayWhy } from "../src/online/words.ts";
 
 const id = (n: string) => `00000000-0000-0000-0000-00000000000${n}`;
 const NO = /permission denied|row-level security|only the owner|not an admin|banned|no room|no such|cannot|write a reason|check constraint/;
@@ -40,8 +41,35 @@ test("chat safety: block hides words both ways, and unblock shows them again", a
   assert.deepEqual((await as("b", "select name from messages order by id")).map((m) => m.name), ["Bob", "Cam"]);
   assert.deepEqual((await as("c", "select name from messages order by id")).map((m) => m.name), ["Ann", "Bob", "Cam"]);
   assert.equal((await as("b", "select * from blocks")).length, 0, "blocked person can't read who blocked them");
+  await assert.rejects(as("b", "select public.hidden_people()"), /does not exist/, "block lookup is not exposed in public");
   await as("a", "select public.unblock_person($1)", [id("b")]);
   assert.equal((await as("a", "select * from messages")).length, 3);
+  assert.notEqual(sayWhy("42501"), "You can't join this room.", "42501 is a general permission error, not just joining");
+  assert.equal(sayWhy("banned"), "You can't join this room.");
+  await db.close();
+});
+
+test("chat safety: existing rooms keep no owner until assigned manually", async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create schema auth; grant usage on schema public, auth to anon, authenticated;
+    create table auth.users (id uuid primary key); insert into auth.users values ('${id("a")}'), ('${id("b")}');
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.who', true), '')::uuid $$;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;`);
+  for (const f of ["setup", "admin", "chat"]) await db.exec(readFileSync(`supabase/${f}.sql`, "utf8"));
+  await db.exec(`set app.who = '${id("a")}'; set role authenticated`);
+  const room = (await db.query<{ id: string }>("select public.make_room('Old', 'Ann') as id")).rows[0].id;
+  const code = (await db.query<{ code: string }>("select code from rooms")).rows[0].code;
+  await db.exec(`reset role; set app.who = '${id("b")}'; set role authenticated`);
+  await db.query("select public.join_room($1, 'Bob')", [code]);
+  await db.exec("reset role");
+  await db.exec(readFileSync("supabase/chat-safety.sql", "utf8"));
+  await db.exec(`set app.who = '${id("a")}'; set role authenticated`);
+  assert.equal((await db.query<{ owner: string | null }>("select owner from rooms where id = $1", [room])).rows[0].owner, null);
+  await db.exec(`reset role; set app.who = '${id("b")}'; set role authenticated`);
+  await db.query("select public.leave_room($1)", [room]);
+  await db.exec(`reset role; set app.who = '${id("a")}'; set role authenticated`);
+  assert.equal((await db.query<{ owner: string | null }>("select owner from rooms where id = $1", [room])).rows[0].owner, null);
   await db.close();
 });
 

@@ -35,6 +35,7 @@ function Rooms() {
   const load = useCallback(async () => {
     try { setRooms(await (await getService()).rooms.mine()); setWrong(""); } catch (e) { setWrong(sayWhy((e as Error).message)); }
   }, []);
+  const updateRoom = useCallback((next: Room) => setRooms((rs) => rs && rs.map((x) => (x.id === next.id ? next : x))), []);
   const id = who?.id;
   useEffect(() => { void getService().catch((e) => setWrong(sayWhy((e as Error).message))); }, []);
   useEffect(() => { setRooms(null); setAt(""); if (id) void load(); }, [id, load]);
@@ -50,7 +51,7 @@ function Rooms() {
         : !ready ? <Waiting what="your rooms" />
         : !who ? <EmptyState title="Sign in to talk" text="Rooms are private: only people with the invite can read them." action={<Button kind="primary" onClick={openAccount}>Sign in</Button>} />
         : !rooms ? <Waiting what="your rooms" />
-        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onRoom={(next) => setRooms((rs) => rs && rs.map((x) => (x.id === next.id ? next : x)))} say={say} />
+        : room ? <OneRoom key={room.id} room={room} me={who.id} onBack={() => setAt("")} onShare={() => void share(room)} onLeave={() => void leave(room)} onRoom={updateRoom} say={say} />
         : <><h1>Rooms</h1>{rooms.length ? <ul className="rows">{rooms.map((r) => <Row key={r.id} title={r.name} onOpen={() => setAt(r.id)} />)}</ul> : <EmptyState title="No rooms yet" text="Make one and send the invite, or join with a code someone sent you." action={<Button kind="primary" onClick={() => setAdding(true)}>Make or join a room</Button>} />}</>}
       {adding && who ? <AddRoom name={who.name ?? ""} onClose={close} onDone={(r) => (setAdding(false), void load().then(() => setAt(r)))} /> : null}
       {toast}

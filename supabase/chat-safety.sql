@@ -175,9 +175,20 @@ end $$;
 drop trigger if exists pass_room_owner on public.members;
 create trigger pass_room_owner after delete on public.members for each row execute function public.pass_room_owner();
 
+-- Also pass ownership if auth.users FK sets owner = null before the members cascade deletes the old owner.
+create or replace function public.pass_owner_on_delete() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.owner is not null and new.owner is null then
+    new.owner := (select m.person from public.members m where m.room = new.id and m.person <> old.owner order by m.joined_at, m.person limit 1);
+  end if;
+  return new;
+end $$;
+drop trigger if exists pass_owner_on_delete on public.rooms;
+create trigger pass_owner_on_delete before update of owner on public.rooms for each row execute function public.pass_owner_on_delete();
+
 revoke all on function private.blocked_with(uuid, uuid), public.new_invite_code(), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
   public.block_person(uuid), public.unblock_person(uuid), public.report_message(bigint, text),
-  public.admin_remove_message(bigint), public.admin_remove_person(bigint), public.pass_room_owner() from public, anon, authenticated;
+  public.admin_remove_message(bigint), public.admin_remove_person(bigint), public.pass_room_owner(), public.pass_owner_on_delete() from public, anon, authenticated;
 grant execute on function private.blocked_with(uuid, uuid), public.reset_invite(uuid), public.kick_from_room(uuid, uuid),
   public.block_person(uuid), public.unblock_person(uuid), public.report_message(bigint, text),
   public.admin_remove_message(bigint), public.admin_remove_person(bigint) to authenticated;
