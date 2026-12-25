@@ -34,6 +34,12 @@ revoke all on public.letters from anon, authenticated;
 grant insert (about, name, email, message) on public.letters to anon, authenticated;
 drop policy if exists "anyone can send" on public.letters;
 create policy "anyone can send" on public.letters for insert to anon, authenticated with check (true);
+-- If admin.sql was run before, keep its rights. Its policies still let only admins see or change a message.
+do $$ begin
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'letters' and policyname = 'admins read') then
+    grant select, delete, update (done) on public.letters to authenticated;
+  end if;
+end $$;
 
 -- "Delete my account": removes the person who asks, and with them everything they kept.
 create or replace function public.delete_me() returns void language sql security definer set search_path = ''
