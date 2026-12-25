@@ -10,7 +10,10 @@ export type PhoneAuth = {
   onUrl(fn: (d: { url?: string }) => void): Promise<unknown> | unknown;
   onBrowserClosed(fn: () => void): Promise<unknown> | unknown;
 };
-export type PhonePush = { register(db: import("../online/push.ts").PushClient, prefs: import("../online/push.ts").PushPreferences): Promise<"fcm" | "apns"> };
+export type PhonePush = {
+  register(db: import("../online/push.ts").PushClient, prefs: import("../online/push.ts").PushPreferences): Promise<"fcm" | "apns">;
+  disable(db: import("../online/push.ts").PushClient): Promise<void>;
+};
 export type Native = { schedule(all: Reminder[]): Promise<void>; ask(): Promise<boolean>; allowed(): Promise<boolean>; share(text: string): Promise<void>; keep(name: string, text: string): Promise<void>; auth?: PhoneAuth; push?: PhonePush };
 const file = Object.values(import.meta.glob<{ connect: () => Native | null }>("../native/index.ts"))[0];
 const native: Promise<Native | null> = file ? file().then((m) => m.connect()).catch(() => null) : Promise.resolve(null);

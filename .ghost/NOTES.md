@@ -7,13 +7,13 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 
 ## Done
 - Read Part 4 and the project rules
+- Add push database, sender, browser and phone registration
 
 ## Left
-- Add push database, sender, browser and phone registration (in progress: its work so far is in this save, not checked yet)
-- Connect chat and booking notices to the server
-- Add tests and setup documentation
-- Run checks and fix any failures
-- Commit and verify the pull request checks
+- Connect booking notices to the server (in progress: its work so far is in this save, not checked yet)
+- Add setup documentation and PLAN.md completion
+- Run full checks and fix failures
+- Commit and verify pull request #8
 
 ## Decisions
 - I’ll keep the existing app style and avoid unrelated changes.
@@ -36,6 +36,7 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - src/lib/where.ts
 - src/online/account.ts
 - src/online/config.ts
+- src/online/native-push.ts
 - src/online/oauth.ts
 - src/online/service.ts
 - src/online/words.ts
@@ -45,5 +46,6 @@ Part 4 is implemented; its tests, npm test, npm run build and npm run check -- -
 - supabase/chat-safety.sql
 - supabase/push.sql
 - tests/chat-safety.test.ts
+- tests/native-push.test.ts
 - tests/oauth.test.ts
 - tests/push-server.test.ts

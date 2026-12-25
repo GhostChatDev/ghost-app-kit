@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Bell } from "lucide-react";
 import { Switch } from "./parts.tsx";
-import { Button } from "./Button.tsx";
 import { usePush } from "../lib/push-settings.ts";
 import { ONLINE, hasAccounts } from "../online/config.ts";
 
@@ -24,6 +23,5 @@ export function PushChoices() {
     {wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}
     {busy ? <p role="status">Saving your choices…</p> : null}
     {!ONLINE.pushPublicKey ? <p className="muted">The owner still needs to connect browser push.</p> : null}
-    <Button kind="ghost" disabled={busy || (!prefs.chat && !prefs.bookings)} onClick={() => void change({ chat: false, bookings: false }).catch((e) => setWrong((e as Error).message))}>Turn off on this device</Button>
   </section>;
 }
