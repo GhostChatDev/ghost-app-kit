@@ -18,13 +18,15 @@ Parked on 25 December 2026. Nothing below is built yet, unless its box is ticked
 ## Part 1. Admin page and photo uploads
 Now, changing a price means editing the project and putting it online again.
 
-- [ ] **Who may in:** a list of admins in the database. The database decides, not only the page. The first admin is added by the owner in Supabase.
-- [ ] **Words, prices, products, blog posts:** change them on your own website, look at a draft, press Save. Undo to an earlier version.
-- [ ] **Visitors see it** without putting the site online again. If the service is down, they see the last built version.
-- [ ] **Messages:** read what people sent (the `letters` table), mark as done, delete.
-- [ ] **Photos:** add one on the admin page or in an app. Made small first (`PhotoButton` does this), saved online, with words for people who can't see it. A limit on size and kind, checked by the server.
-- [ ] **Private and public photos** are kept apart: photos in an app are only for their owner.
-- [ ] **Prices and payments:** a changed price must also reach the payment server, or the basket refuses it. Prices are still decided on the server.
+- [x] **Who may in:** a list of admins in the database. The database decides, not only the page. The first admin is added by the owner in Supabase.
+- [x] **Words, prices, products, blog posts:** change them on your own website, look at a draft, press Save. Undo to an earlier version.
+- [x] **Visitors see it** without putting the site online again. If the service is down, they see the last built version.
+- [x] **Messages:** read what people sent (the `letters` table), mark as done, delete.
+- [x] **Photos:** add one on the admin page or in an app. Made small first (`PhotoButton` does this), saved online, with words for people who can't see it. A limit on size and kind, checked by the server.
+- [x] **Private and public photos** are kept apart: photos in an app are only for their owner.
+- [x] **Prices and payments:** a changed price must also reach the payment server, or the basket refuses it. Prices are still decided on the server.
+
+Part 1 was tested with stand-ins, not yet with a real Supabase or Stripe account (that is Part 6).
 
 Look at first: `src/web/design.ts` (the shape of a website and its always-good data), `src/studio/`, `src/online/`, `supabase/setup.sql`, `supabase/functions/pay/`.
 

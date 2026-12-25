@@ -6,20 +6,15 @@ Written by Ghost Code from the task's records after each save.
 An admin can edit words, prices, products and posts, preview a draft, Save, and undo to an earlier version; Non-admins and strangers are refused by the database, shown by real Postgres tests; Visitors see saved changes without a new build, and the last built version if the service is down; An admin 
 
 ## Done
-- PLAN.md and its README link: bring them in from your other branch
-- supabase/admin.sql + tests/admin.test.ts: admins, drafts, versions, messages
-- supabase/photos.sql + tests/photos.test.ts: public and private photo rules
-- src/online/content.ts + tests/content.test.ts: load saved words, fall back to built ones
-- src/online/admin.ts: admin calls to the service
-- supabase/functions/pay + tests/pay-saved.test.ts: saved prices reach the payment server
-- ADMIN.md, skills/admin/SKILL.md, skill list: the guide
+- PLAN.md and its README link
+- Database rules for admins and photos, with real Postgres tests
+- Saved words load on the website; payment server uses saved prices
+- Admin page, messages, photo descriptions, shop and blog
+- Guide and skill
 
 ## Left
-- src/admin/Editor.tsx: edit words, prices, products, posts (in progress)
-- src/admin/Messages.tsx: read, mark done, delete
-- src/admin/Admin.tsx: sign-in gate, draft, Save, undo
-- src/online/photos.ts + PhotoButton: upload with a description
-- src/main.tsx, shop and blog templates: open the admin page and show saved content
+- Try the admin page in a browser against a stand-in; phone, tablet, desktop, light and dark (in progress)
+- Tick the Part 1 box in PLAN.md and report
 
 ## Decisions
 - The admin page can edit studio-made websites, shop products and blog posts, not words typed into other ready templates' code
@@ -33,6 +28,7 @@ An admin can edit words, prices, products and posts, preview a draft, Save, and 
 - AGENTS.md
 - PLAN.md
 - README.md
+- ghost-scratch/try.mjs
 - skills/admin/SKILL.md
 - src/admin/Admin.tsx
 - src/admin/Editor.tsx
