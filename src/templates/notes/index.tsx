@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, NotebookPen, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import { AppShell, Badge, Button, EmptyState, Field, Row, useToast } from "#src/components/index.ts";
 import { dayOf, show } from "#src/lib/dates.ts";
@@ -6,6 +6,7 @@ import { newId } from "#src/lib/stored.ts";
 import { useSaved } from "#src/online/account.ts";
 import { changeScreen } from "#src/motion/index.tsx";
 import * as N from "./logic.ts";
+import { NotePhoto } from "./Photo.tsx";
 
 // Notes that open at once and save as you type. The first line is the title.
 const NAME = "Quick Notes";
@@ -13,6 +14,8 @@ const SCREENS = [{ id: "all", name: "Notes", icon: NotebookPen }] as const;
 
 export default function Notes() {
   const { value: ns, set, saved } = useSaved("notes:v1", N.revive);
+  const latest = useRef(ns);
+  latest.current = ns; // a photo arrives after its upload: add it to what is there by then
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const { say, toast } = useToast();
@@ -28,6 +31,8 @@ export default function Notes() {
           <h1 className="visually-hidden">{N.titleOf(n)}</h1>
           <div className="split"><Button kind="ghost" onClick={back}><ArrowLeft size={18} aria-hidden="true" /> All notes</Button><div className="do"><Button kind="ghost" icon aria-label={n.pinned ? "Unpin" : "Pin to the top"} onClick={() => set(N.pin(ns, n.id))}>{n.pinned ? <PinOff size={18} aria-hidden="true" /> : <Pin size={18} aria-hidden="true" />}</Button><Button kind="ghost" icon aria-label="Delete this note" onClick={() => drop(n)}><Trash2 size={18} aria-hidden="true" /></Button></div></div>
           <Field as="textarea" label="Note" rows={14} autoFocus value={n.text} onChange={(e) => set(N.save(ns, n.id, e.target.value, Date.now()))} hint={saved ? "Saved as you type" : undefined} />
+          <NotePhoto key={n.id} photo={n.photo} onChange={(p) => set(N.setPhoto(latest.current, n.id, p, Date.now()))} />
+          {saved ? null : <p role="alert" className="is-wrong">This couldn't be saved on this device. Remove a photo or an old note to make room.</p>}
         </>
       ) : (
         <>

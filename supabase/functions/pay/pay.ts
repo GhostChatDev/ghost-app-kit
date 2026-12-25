@@ -30,7 +30,9 @@ export async function answer(req: Request, sold: Sold, env: Env, web: typeof fet
   if (base && key) {
     try {
       const r = await web(`${base}/rest/v1/content?key=eq.shop&select=data`, { headers: { apikey: key }, signal: AbortSignal.timeout(5000) });
-      if (r.status !== 404) {
+      // Only "there is no content table" (admin.sql was never run) means products.json. Any other 404 is a fault.
+      const noTable = r.status === 404 && ["PGRST205", "42P01"].includes(((await r.json().catch(() => null)) as { code?: string } | null)?.code ?? "");
+      if (!noTable) {
         if (!r.ok) return say(503, { wrong: "payment service" });
         const rows = await r.json() as unknown;
         if (!Array.isArray(rows)) return say(503, { wrong: "payment service" });

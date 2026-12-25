@@ -36,7 +36,9 @@ export default function Admin() {
     : (
       <>
         {what ? <Choice label="Part" options={[["website", "Website"], ["messages", "Messages"]] as const} value={tab} onChange={setTab} /> : null}
-        {what && tab === "website" ? <Content what={what} /> : <Messages />}
+        {/* The editor stays in place while messages are read, so an unsaved draft is not lost. */}
+        {what ? <div hidden={tab !== "website"}><Content what={what} /></div> : null}
+        {!what || tab === "messages" ? <Messages /> : null}
       </>
     );
   return (
@@ -137,10 +139,10 @@ function Content({ what }: { what: Editable }) {
       </div>
       {state.wrong ? <p role="alert" className="is-wrong">{state.wrong}</p> : null}
       <Choice label="Show" options={[["edit", "Change it"], ["look", "See the draft"]] as const} value={view} onChange={setView} />
-      {view === "edit" ? <div key={now.n}>{form}</div> : <iframe className="admin-look" name={DRAFT_FRAME} title="Your draft" src={import.meta.env.BASE_URL} />}
+      {view === "edit" ? <fieldset key={now.n} className="admin-form" disabled={state.busy}>{form}</fieldset> : <iframe className="admin-look" name={DRAFT_FRAME} title="Your draft" src={import.meta.env.BASE_URL} />}
       {older ? <Sheet title="Earlier versions" onClose={closeOlder}>{older.length ? <ul className="rows">{older.map((v) => <li key={v.version} className="row"><div className="row-text"><strong>{new Date(v.saved_at).toLocaleString()}</strong><small>Version {v.version}</small></div><Button onClick={() => { const d = what.revive(v.data); if (d) { open(d); closeOlder(); say("It is in your draft. Press Save to use it."); } }}>Open in draft</Button></li>)}</ul> : <p>Nothing saved yet.</p>}</Sheet> : null}
       {reset ? <Sheet title="Show the built website?" onClose={closeReset} actions={<><Button onClick={closeReset}>Keep my saved one</Button><Button kind="danger" onClick={() => void built()}>Show the built one</Button></>}><p>Visitors see the website as it was built. Your saved versions stay under Earlier versions.</p></Sheet> : null}
-      {toast}
+      {state.busy ? null : toast}
     </>
   );
 }

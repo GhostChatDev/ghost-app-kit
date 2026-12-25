@@ -28,7 +28,7 @@ export type Admin = {
   publish(key: string, data: unknown, seen: number): Promise<number>;
   unpublish(key: string): Promise<void>;
   versions(key: string): Promise<Version[]>;
-  letters(): Promise<Sent[]>; // the newest 200
+  letters(before?: number): Promise<Sent[]>; // 200 at a time, newest first; `before` gives the older ones
   mark(id: number, done: boolean): Promise<void>;
   erase(id: number): Promise<void>;
 };
@@ -95,7 +95,10 @@ export function connect(): Service {
       },
       unpublish: async (k) => void ok(await db.rpc("unpublish", { k })),
       versions: async (key) => ok(await db.from("versions").select("version, data, saved_at").eq("key", key).order("version", { ascending: false })).data!,
-      letters: async () => ok(await db.from("letters").select("id, sent_at, about, name, email, message, done").order("id", { ascending: false }).limit(200)).data!,
+      letters: async (before) => {
+        const all = db.from("letters").select("id, sent_at, about, name, email, message, done");
+        return ok(await (before === undefined ? all : all.lt("id", before)).order("id", { ascending: false }).limit(200)).data!;
+      },
       mark: async (id, done) => void ok(await db.from("letters").update({ done }).eq("id", id)),
       erase: async (id) => void ok(await db.from("letters").delete().eq("id", id)),
     },

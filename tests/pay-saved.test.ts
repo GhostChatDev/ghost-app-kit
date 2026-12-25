@@ -40,8 +40,17 @@ test("pay saved: a valid row sets names and prices, but not currency or shipping
   assert.deepEqual(sent.map((c) => c.url), [supa]);
 });
 
-test("pay saved: no row or a 404 uses products.json", async () => {
-  for (const saved of [reply(200, []), reply(404, { message: "table missing" })]) {
+test("pay saved: a 404 that doesn't say the table is missing charges nothing", async () => {
+  for (const body of [{ message: "not found" }, {}, null]) {
+    const sent: Sent = [];
+    const r = await answer(ask({ items: { lamp: 1 }, total: 8900 }), sold, savedEnv, web(sent, reply(404, body)));
+    assert.equal(r.status, 503);
+    assert.deepEqual(sent.map((c) => c.url), [supa]);
+  }
+});
+
+test("pay saved: no row or no content table uses products.json", async () => {
+  for (const saved of [reply(200, []), reply(404, { code: "PGRST205" }), reply(404, { code: "42P01" })]) {
     const sent: Sent = [];
     const r = await answer(ask({ items: { lamp: 1 }, total: 8900 }), sold, savedEnv, web(sent, saved));
     assert.equal(r.status, 200);
