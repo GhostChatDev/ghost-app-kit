@@ -3,6 +3,17 @@
 alter table public.push_notices add column if not exists message bigint references public.messages (id) on delete cascade;
 create index if not exists push_notices_message on public.push_notices (message);
 
+-- Someone who has left the room, or blocked the sender (or been blocked), gets nothing that was still waiting.
+create or replace function public.push_may_reach(notice uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (
+    select 1 from public.push_notices n join public.messages m on m.id = n.message
+    where n.id = notice and (
+      not exists (select 1 from public.members x where x.room = m.room and x.person = n.person)
+      or exists (select 1 from public.blocks b where (b.blocker = n.person and b.blocked = m.person) or (b.blocker = m.person and b.blocked = n.person))
+    )
+  )
+$$;
+
 create or replace function public.chat_push_notice() returns trigger language plpgsql security definer set search_path = '' as $$
 declare room_name text;
 begin

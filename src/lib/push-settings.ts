@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { getService, PUSH_KEY, useAccount } from "../online/account.ts";
 import { ONLINE } from "../online/config.ts";
 import { useStored } from "./stored.ts";
+import { oneAtATime } from "./one-at-a-time.ts";
 import { phonePush } from "./phone.ts";
 import { disablePush, enablePush, browserSubscription, type PushPreferences } from "../online/push.ts";
 
@@ -12,6 +13,7 @@ const revive = (raw: unknown): Kept => {
   const text = (x: unknown) => (typeof x === "string" ? x : undefined);
   return { chat: Boolean(r.chat), bookings: Boolean(r.bookings), endpoint: text(r.endpoint), person: text(r.person) };
 };
+const saving = oneAtATime(); // shared by every screen that shows these switches
 export function usePush() {
   const { who } = useAccount();
   const { value: stored, set, again } = useStored(PUSH_KEY, revive);
@@ -19,7 +21,7 @@ export function usePush() {
   useEffect(() => again(), [id, again]); // signing out cleared the saved choices
   const mine = Boolean(id) && stored.person === id;
   const prefs = { chat: mine && stored.chat, bookings: mine && stored.bookings };
-  const change = async (next: PushPreferences) => {
+  const change = (next: PushPreferences) => saving(async () => {
     if (!who) throw new Error("Sign in to choose messages.");
     again(); // the app may have registered this device anew since this screen opened
     let latest = stored;
@@ -40,6 +42,6 @@ export function usePush() {
       if ((await enablePush(db, ONLINE.pushPublicKey, next)) !== "on") throw new Error("This browser does not allow messages.");
       keep((await browserSubscription())?.endpoint);
     } catch (e) { set(before); throw e; }
-  };
+  });
   return { prefs, change, who };
 }

@@ -70,6 +70,9 @@ do $$ begin
   end;
   if to_regprocedure('cron.schedule(text,text,text)') is not null then
     perform cron.schedule('push-notices-clean', '17 * * * *', 'delete from public.push_notices where made_at < now() - interval ''23 hours''');
+  elsif to_regclass('vault.decrypted_secrets') is not null then
+    -- A real project: without the job, a quiet one would keep old notices, so nothing is set up.
+    raise exception 'pg_cron is needed: switch it on under Database, Extensions, then run push.sql again';
   else
     raise warning 'no hourly clean-up: old notices are removed only when a new one is made';
   end if;
@@ -95,11 +98,25 @@ begin
 end $$;
 revoke all on function public.push_limit(uuid, text, int) from public, anon, authenticated;
 
+-- Asked again at the moment of sending. chat-push.sql replaces it with the chat check, so it is only made when missing.
+do $$ begin
+  if to_regprocedure('public.push_may_reach(uuid)') is null then
+    create function public.push_may_reach(notice uuid) returns boolean language sql stable as 'select true';
+  end if;
+end $$;
+revoke all on function public.push_may_reach(uuid) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.push_may_reach(uuid) to service_role;
+  end if;
+end $$;
+
 -- The service role uses this for delivery; ordinary signed-in people cannot list device tokens.
 create or replace view public.push_deliveries with (security_invoker = false) as
 select n.id as notice_id, d.id::text as id, d.platform, d.endpoint, jsonb_strip_nulls(jsonb_build_object('p256dh', d.p256dh, 'auth', d.auth)) as keys
 from public.push_devices d join public.push_notices n on n.person = d.person
-where case n.kind when 'chat' then d.chat else d.bookings end and n.made_at > now() - interval '1 day';
+where case n.kind when 'chat' then d.chat else d.bookings end and n.made_at > now() - interval '1 day'
+  and public.push_may_reach(n.id);
 revoke all on public.push_deliveries from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

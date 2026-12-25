@@ -19,8 +19,8 @@ export function PushChoices() {
   return <section className="form" aria-label="Push messages">
     <h2><Bell size={18} aria-hidden="true" /> Messages while you're away</h2>
     <p className="muted">New room messages and bookings, on this device. Turn both off to stop them.</p>
-    <Switch label="Chat messages" on={prefs.chat} onChange={(on) => void flip("chat", on)} />
-    <Switch label="New bookings" on={prefs.bookings} onChange={(on) => void flip("bookings", on)} />
+    <Switch label="Chat messages" disabled={busy} on={prefs.chat} onChange={(on) => void flip("chat", on)} />
+    <Switch label="New bookings" disabled={busy} on={prefs.bookings} onChange={(on) => void flip("bookings", on)} />
     {wrong ? <p role="alert" className="is-wrong">{wrong}</p> : null}
     {busy ? <p role="status">Saving your choices…</p> : null}
   </section>;

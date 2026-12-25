@@ -24,6 +24,7 @@ Written by Ghost Code from the task's records after each save.
 - public/sw.js
 - scripts/phone.ts
 - src/components/PushChoices.tsx
+- src/lib/one-at-a-time.ts
 - src/lib/phone.ts
 - src/lib/push-settings.ts
 - src/online/account.ts
@@ -42,5 +43,6 @@ Written by Ghost Code from the task's records after each save.
 - tests/push-fixes.test.ts
 - tests/push-goal.test.ts
 - tests/push-review.test.ts
+- tests/push-second-review.test.ts
 - tests/push-server.test.ts
 - tests/push-setup.test.ts
