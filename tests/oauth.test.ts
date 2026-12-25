@@ -2,10 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authProviders, providersFrom } from "../src/online/config.ts";
-import { checkProviderEnabled, finishOAuth, hasPendingAuth, isAuthCallbackUrl, oauthErrorCode, parseAuthCallback, providerLabel, startOAuth, stripAuthErrorUrl, type PendingAuth } from "../src/online/oauth.ts";
+import { cancelPendingAuth, checkProviderEnabled, finishOAuth, hasPendingAuth, isAuthCallbackUrl, oauthErrorCode, parseAuthCallback, providerLabel, startOAuth, stripAuthErrorUrl, type PendingAuth } from "../src/online/oauth.ts";
 import { callbackError, sayWhy } from "../src/online/words.ts";
 import { authRedirect } from "../src/lib/where.ts";
 import { sync, type Saves } from "../src/online/sync.ts";
+import { manifestUrlScheme, plistUrlScheme } from "../scripts/phone.ts";
 
 test("providers stay hidden by default and appear only when switched on", () => {
   assert.deepEqual(providersFrom({}), { google: false, apple: false, redirectScheme: "" });
@@ -156,6 +157,15 @@ test("web and phone OAuth start/finish work with stand-ins and fail cleanly on c
   assert.equal(hasPendingAuth("not-json"), false);
   assert.equal(hasPendingAuth(null), false);
 
+  // Closing the phone sign-in browser tab cancels the pending attempt and clears state.
+  let cancelCleared = 0;
+  assert.equal(cancelPendingAuth(JSON.stringify({ provider: "google", startedAt: 1000 }), () => { cancelCleared++; }, 1000 + 5_000), "auth_cancelled");
+  assert.equal(cancelCleared, 1);
+  assert.equal(cancelPendingAuth(null, () => { cancelCleared++; }, 1000 + 5_000), "");
+  assert.equal(cancelCleared, 1);
+  assert.equal(cancelPendingAuth(JSON.stringify({ provider: "google", startedAt: 1000 }), () => { cancelCleared++; }, 1000 + 11 * 60_000), "");
+  assert.equal(cancelCleared, 1);
+
   let gotCode = "";
   let cleared = 0;
   // Unsolicited callback without an active in-app sign-in is rejected (prevents session injection).
@@ -226,4 +236,18 @@ test("account sync isolates different user ids and keeps saved data on the same 
   assert.equal(box.getItem("lists"), null);
   assert.equal(rows.get("user-relay"), undefined);
   assert.deepEqual(rows.get("user-1")?.data, [{ id: "item-1", text: "Milk" }]);
+});
+
+test("phone setup registers the custom URL scheme in iOS Info.plist and AndroidManifest.xml once", () => {
+  const basePlist = "<plist version=\"1.0\">\n<dict>\n\t<key>A</key>\n\t<string>b</string>\n</dict>\n</plist>\n";
+  const withIos = plistUrlScheme(basePlist, "COM.KIM.LISTS://");
+  assert.match(withIos, /<key>CFBundleURLTypes<\/key>/);
+  assert.match(withIos, /<string>com\.kim\.lists<\/string>/);
+  assert.equal(plistUrlScheme(withIos, "com.kim.lists"), withIos);
+
+  const baseManifest = "<manifest>\n    <application>\n        <activity android:name=\".MainActivity\">\n        </activity>\n    </application>\n</manifest>\n";
+  const withAndroid = manifestUrlScheme(baseManifest, "com.kim.lists");
+  assert.match(withAndroid, /android:scheme="com\.kim\.lists"/);
+  assert.match(withAndroid, /android:host="auth-callback"/);
+  assert.equal(manifestUrlScheme(withAndroid, "com.kim.lists"), withAndroid);
 });

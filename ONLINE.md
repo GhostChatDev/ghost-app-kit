@@ -94,7 +94,32 @@ If your iPhone app lets people create or sign in to their main account with a th
 ### 3. Redirect URLs (web and phone)
 In Supabase under **Authentication**, **URL Configuration**, **Redirect URLs**:
 - Web: add `http://localhost:5173/` and your real website address (`https://example.com/`).
-- Phone apps (`npm run phone`): `scripts/phone.ts` installs `@capacitor/app` and `@capacitor/browser` so the app can open the provider in an in-app browser tab and receive the returning link via `appUrlOpen` (if you already ran `npm run phone` before Part 3, run `npm run phone` again or install `@capacitor/app` and `@capacitor/browser` and run `npx cap sync`). Add `<your-scheme>://auth-callback` (for example `com.yourname.app://auth-callback`) to Supabase Redirect URLs, and set `VITE_AUTH_REDIRECT_SCHEME=com.yourname.app`. In Android (`AndroidManifest.xml`) and iOS (`Info.plist` URL Types), register that same custom URL scheme so the phone hands the callback link back to the app. Phone sign-in uses PKCE and checks that a sign-in attempt was started inside the app within the last 10 minutes, rejecting unsolicited callback links and raw token fragments.
+- Phone apps (`npm run phone`): `scripts/phone.ts` installs `@capacitor/app` and `@capacitor/browser` and exposes them directly in `src/native/index.ts` via `phoneAuth()` (no global `window.Capacitor.Plugins` lookup). If you ran `npm run phone` before Part 3, run it again so `src/native/index.ts` is updated, then run `npx cap sync`. Add `<your-scheme>://auth-callback` (for example `com.yourname.app://auth-callback`) to Supabase Redirect URLs, and set `VITE_AUTH_REDIRECT_SCHEME=com.yourname.app`.
+- **Register the URL scheme on Android and iPhone:** if `VITE_AUTH_REDIRECT_SCHEME` is set in your environment when you run `npm run phone`, the script adds the entries automatically. To add them by hand (replace `com.yourname.app` with your own scheme):
+  - **Android** (`android/app/src/main/AndroidManifest.xml`), inside your main `<activity>`:
+    ```xml
+    <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="com.yourname.app" android:host="auth-callback" />
+    </intent-filter>
+    ```
+  - **iPhone** (`ios/App/App/Info.plist`), inside the top `<dict>`:
+    ```xml
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.yourname.app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>com.yourname.app</string>
+            </array>
+        </dict>
+    </array>
+    ```
+- Phone OAuth uses a separate PKCE client (`account-oauth`) so the main account client stays `implicit` and password-reset or confirm-email links continue to open cleanly on the website. Phone callbacks must match an in-app sign-in started within the last 10 minutes; raw token fragments are rejected, and closing the sign-in browser tab before finishing shows "Sign-in was cancelled. You are still signed out."
 - If a provider button is switched on in `.env.local` before it is enabled in Supabase, the app checks Supabase's public `/auth/v1/settings` endpoint first and shows a plain message instead of sending the person to an error page.
 
 ### 4. Same-email accounts and conflicts
