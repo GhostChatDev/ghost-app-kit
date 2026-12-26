@@ -20,9 +20,12 @@ const templates = import.meta.glob<TemplateModule>("./templates/*/index.tsx");
 // One loader per template, made once: React throws away what a waiting component made, so it can't be made in there.
 const views = Object.fromEntries(Object.entries(templates).map(([file, load]) => [file, lazy(load)])) as Record<string, ComponentType>;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+// A website's pages have no account screen, so a link from an email ("forgot password", "confirm your address") opens the
+// admin page, which has one. Read once here: the service removes the link from the address after using it.
+const byEmail = Boolean((mine as TemplateModule).pages) && /[#&]access_token=/.test(location.hash);
 const placeOf = () => {
   const h = APP.showKit ? location.hash : "";
-  if (location.hash === "#/admin") return { kind: "admin" as const };
+  if (location.hash === "#/admin" || (byEmail && !location.hash.startsWith("#/"))) return { kind: "admin" as const };
   if (h === "#/studio-view") return { kind: "view" as const };
   if (h.startsWith("#/studio")) return { kind: "studio" as const };
   if (h.startsWith("#/kit")) return { kind: "kit" as const };
