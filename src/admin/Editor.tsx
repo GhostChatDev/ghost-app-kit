@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Field } from "../components/index.ts";
 import { PictureField, SectionFields } from "../studio/Fields.tsx";
+import { Languages } from "../studio/Languages.tsx";
+import { toTranslate } from "../web/languages.ts";
 import type { Post, Thing } from "../online/shapes.ts";
 import * as D from "../web/design.ts";
 
@@ -22,6 +24,7 @@ export function SiteEditor({ design, onChange }: { design: D.Design; onChange: (
           <SectionFields key={s.id} s={s} design={d} onPut={(c) => onChange(D.within(design, page, (v) => D.change(v, s.id, c)))} />
         </>
       ) : <p className="muted">This page has no sections.</p>}
+      {toTranslate(design).length ? <Languages d={design} onPut={onChange} /> : null}
     </div>
   );
 }

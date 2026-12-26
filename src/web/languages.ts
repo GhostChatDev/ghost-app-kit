@@ -19,8 +19,28 @@ const FOR: Partial<Record<Section["kind"], string[]>> = {
   plans: ["Choose"], goods: ["Buy", "Order", "I'd like to order", "How many:", "My address:"], video: ["Play the video", "Video", "Opens", "Plays from"], map: ["Open the map"], slides: ["Photos", "Back", "Next"],
 };
 
-// Reads "€3.50" or "17:00" and writes it the way the language does. Anything else is left as typed.
-export function local(value: string, code: string): string {
+// Monday first. 1 January 2001 was a Monday.
+const days = (code: string, weekday: "long" | "short") => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(code, { weekday, timeZone: "UTC" }).format(Date.UTC(2001, 0, 1 + i)));
+const plain = (s: string) => s.trim().toLowerCase().replace(/\.$/, "");
+const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+// "Monday" or "Tue – Fri", written in `from`. A short name alone ("Sun") may be another word, so it needs a range.
+function day(value: string, code: string, from: string): string | undefined {
+  const parts = value.trim().split(/(\s*[–—-]\s*)/);
+  if (parts.length !== 1 && parts.length !== 3) return;
+  const out = parts.map((part, n) => {
+    if (n === 1) return part;
+    for (const weekday of parts.length === 1 ? (["long"] as const) : (["long", "short"] as const)) {
+      const i = days(from, weekday).map(plain).indexOf(plain(part));
+      if (i >= 0) return capital(days(code, weekday)[i]);
+    }
+  });
+  return out.every((p) => p !== undefined) ? out.join("") : undefined;
+}
+
+// Reads "€3.50", "17:00" or a day name and writes it the way the language does. Anything else is left as typed.
+export function local(value: string, code: string, from = "en"): string {
+  const named = code === from ? undefined : day(value, code, from);
+  if (named) return named;
   const money = value.trim().match(/^([€$£])\s?(\d+(?:\.\d{1,2})?)$/);
   if (money) {
     const whole = !money[2].includes(".");
@@ -46,7 +66,7 @@ function walk(d: Design, w: (s: string) => string, link: (to: string) => string)
 export function wordsOf(d: Design, code: string): string[] {
   const found = new Set<string>();
   const add = (s: string) => { if (/\p{L}/u.test(s)) found.add(s); return s; };
-  if (code !== mainOf(d)) walk(d, add, (to) => to);
+  if (code !== mainOf(d)) walk(d, (s) => (local(s, code, mainOf(d)) === s ? add(s) : s), (to) => to);
   if (code !== "en") {
     BUILT_IN.forEach(add);
     for (const s of [d.sections, ...d.pages.map((p) => p.sections)].flat()) FOR[s.kind]?.forEach(add);
@@ -88,6 +108,6 @@ export function whereIn(d: Design, path: string): { code: string; page: string }
 export function translate(d: Design, code: string): Design {
   const words = d.langs?.find((l) => l.code === code)?.words;
   if (!words) return d; // the main language stays exactly as typed
-  const w = (s: string) => words[s]?.trim() || local(s, code);
+  const w = (s: string) => words[s]?.trim() || local(s, code, mainOf(d));
   return walk(d, w, (to) => (/^\/([a-z0-9-]+\/)?$/.test(to) ? `/${code}${to}` : to));
 }

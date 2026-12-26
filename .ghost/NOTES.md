@@ -23,6 +23,7 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - ADMIN.md
 - docs/next-plan.md
 - docs/test-results.md
+- src/admin/Editor.tsx
 - src/app.config.ts
 - src/lib/site.tsx
 - src/main.tsx

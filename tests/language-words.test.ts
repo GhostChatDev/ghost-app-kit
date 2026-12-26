@@ -73,3 +73,30 @@ test("an expired or used email link is also sent to the page that explains it", 
   assert.ok(fromEmail("#access_token=a&type=recovery"));
   for (const h of ["", "#menu", "#/admin", "#contact"]) assert.ok(!fromEmail(h), h);
 });
+
+test("the admin page shows which words still need translating", async () => {
+  const { SiteEditor } = await vite.ssrLoadModule("/src/admin/Editor.tsx");
+  const design = L.addLanguage(D.revive({ version: 1, sections: [{ kind: "hero", id: "hero-1", title: "A new sentence" }] })!, "fr");
+  const html = renderToStaticMarkup(createElement(SiteEditor, { design, onChange: () => {} }));
+  assert.match(html, /still to translate/);
+  assert.match(html, /A new sentence<\/label>/);
+});
+
+test("a language that a page's address is in the way of says so", async () => {
+  const { Languages } = await vite.ssrLoadModule("/src/studio/Languages.tsx");
+  const d = D.revive({ version: 1, sections: [], pages: [{ path: "de", name: "Delivery", sections: [] }] })!;
+  const html = renderToStaticMarkup(createElement(Languages, { d, onPut: () => {} }));
+  assert.match(html, /Deutsch can&#x27;t be added: the page “Delivery” already uses the address \/de\//);
+});
+
+test("day names are written the way each language does", () => {
+  const d = L.addLanguage(D.revive({ version: 1, sections: [{ kind: "prices", id: "prices-1", title: "Sun", items: [{ title: "Monday", price: "Tue – Fri" }, { title: "Saturday", price: "Closed" }] }] })!, "fr");
+  const [s] = L.translate(d, "fr").sections;
+  assert.equal(s.items[0].title, "Lundi");
+  assert.equal(s.items[0].price, "Mar. – Ven.");
+  assert.equal(s.title, "Sun", "one short word alone may not be a day");
+  assert.deepEqual(L.missingWords(d, "fr").filter((w) => /day|–|Sun/.test(w)), ["Sun"]);
+  assert.equal(L.translate(L.setWord(d, "fr", "Monday", "Le lundi"), "fr").sections[0].items[0].title, "Le lundi", "your own words win");
+  const es = L.addLanguage({ ...d, lang: "es", langs: undefined, sections: D.revive({ version: 1, sections: [{ kind: "prices", id: "p", items: [{ title: "Lunes" }] }] })!.sections }, "en");
+  assert.equal(L.translate(es, "en").sections[0].items[0].title, "Monday");
+});
