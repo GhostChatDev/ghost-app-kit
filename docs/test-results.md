@@ -15,7 +15,9 @@ apart and do not count here.
 | Change a price or words, save, see it on the website | Not checked |
 | Bring back an earlier version | Not checked |
 | Add a photo | Not checked |
-| Safety rules (who can read and change what) | Not checked |
+| Safety rules (who can read and change what) | Read from the database: all 5 tables are locked by rules, and the rules match what is intended. Not yet tried with real sign-ins |
+| Photo boxes (size and kind) | Read from the database: 1 MB limit; WebP, JPEG, PNG only; app photos are private |
+| Anything saved from the admin page so far | No: 0 saved websites, 0 earlier versions, 0 photos (1 admin) |
 
 ## Part 2: safer chat
 
