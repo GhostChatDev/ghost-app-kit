@@ -4,6 +4,7 @@ import "./styles/index.css";
 import { APP } from "./app.config.ts";
 import { Problem } from "./components/Problem.tsx";
 import { loadFonts } from "./lib/fonts.ts";
+import { fromEmail } from "./online/words.ts";
 import { keepOffline } from "./lib/offline.ts";
 import { SiteContext, has, tidy, type TemplateModule } from "./lib/site.tsx";
 import { shownStyle } from "./lib/theme.ts";
@@ -22,7 +23,7 @@ const views = Object.fromEntries(Object.entries(templates).map(([file, load]) =>
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 // A website's pages have no account screen, so a link from an email ("forgot password", "confirm your address") opens the
 // admin page, which has one. Read once here: the service removes the link from the address after using it.
-const byEmail = Boolean((mine as TemplateModule).pages) && /[#&]access_token=/.test(location.hash);
+const byEmail = Boolean((mine as TemplateModule).pages) && fromEmail(location.hash);
 const placeOf = () => {
   const h = APP.showKit ? location.hash : "";
   if (location.hash === "#/admin" || (byEmail && !location.hash.startsWith("#/"))) return { kind: "admin" as const };

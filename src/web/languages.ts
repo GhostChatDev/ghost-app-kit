@@ -15,8 +15,8 @@ const BUILT_IN = ["Skip to the content", "Language", "Main", "More", "Owner sign
 const FORM = ["Your name", "Your email", "Your message", "Sending", "Thank you, it's sent", "We'll answer at", "It didn't send. Try again, or write to", "Your email app should have opened with the message. If it didn't, write to", "Write your name, so we know who to answer.", "Write your full email, like sam@example.com.", "Write a few words about what you need."];
 const FOR: Partial<Record<Section["kind"], string[]>> = {
   contact: [...FORM, "Send", "Message"],
-  newsletter: ["Your email", "Keep me posted", "Sending", "Thank you. We'll write to", "Only for our news. Write to us and we take you off the list.", "It didn't send. Try again, or write to", "Your email app should have opened. Send that message and you're on the list.", "Write your full email, like sam@example.com."],
-  plans: ["Choose"], goods: ["Buy"], video: ["Play the video", "Video", "Opens", "Plays from"], map: ["Open the map"], slides: ["Photos", "Back", "Next"],
+  newsletter: ["Your email", "Keep me posted", "Sending", "Thank you. We'll write to", "Only for our news. Write to us and we take you off the list.", "It didn't send. Try again, or write to", "Your email app should have opened. Send that message and you're on the list.", "Write your full email, like sam@example.com.", "Please keep me posted at"],
+  plans: ["Choose"], goods: ["Buy", "Order", "I'd like to order", "How many:", "My address:"], video: ["Play the video", "Video", "Opens", "Plays from"], map: ["Open the map"], slides: ["Photos", "Back", "Next"],
 };
 
 // Reads "€3.50" or "17:00" and writes it the way the language does. Anything else is left as typed.
@@ -41,32 +41,43 @@ function walk(d: Design, w: (s: string) => string, link: (to: string) => string)
   return { ...d, description: w(d.description), foot: w(d.foot), sections: sections(d.sections), pages: d.pages.map((p) => ({ ...p, name: w(p.name), description: w(p.description), sections: sections(p.sections) })) };
 }
 
-// Every phrase that needs translating, once each. Plain numbers, prices and times are written by themselves.
-export function wordsOf(d: Design): string[] {
+// Every phrase that needs translating into `code`, once each. Plain numbers, prices and times are written by
+// themselves. The main language only needs the website's own words, and English never needs those.
+export function wordsOf(d: Design, code: string): string[] {
   const found = new Set<string>();
   const add = (s: string) => { if (/\p{L}/u.test(s)) found.add(s); return s; };
-  walk(d, add, (to) => to);
-  BUILT_IN.forEach(add);
-  for (const s of [d.sections, ...d.pages.map((p) => p.sections)].flat()) FOR[s.kind]?.forEach(add);
+  if (code !== mainOf(d)) walk(d, add, (to) => to);
+  if (code !== "en") {
+    BUILT_IN.forEach(add);
+    for (const s of [d.sections, ...d.pages.map((p) => p.sections)].flat()) FOR[s.kind]?.forEach(add);
+  }
   return [...found];
 }
+// The words typed for a language. The main language's are kept apart (`own`), for each one that was ever main.
+export const wordsIn = (d: Design, code: string): Record<string, string> => (code === mainOf(d) ? d.own?.[code] : d.langs?.find((l) => l.code === code)?.words) ?? {};
+// The languages with words to type: the main one when it isn't English, then the added ones.
+export const toTranslate = (d: Design): string[] => [...(mainOf(d) === "en" ? [] : [mainOf(d)]), ...(d.langs ?? []).map((l) => l.code)];
 export const missingWords = (d: Design, code: string) => {
-  const words = d.langs?.find((l) => l.code === code)?.words ?? {};
-  return wordsOf(d).filter((s) => !words[s]?.trim());
+  const words = wordsIn(d, code);
+  return wordsOf(d, code).filter((s) => !words[s]?.trim());
 };
+// A language with translations typed can't become the main one: they would be lost. Remove it first.
+export const canBeMain = (d: Design, code: string) => !d.langs?.some((l) => l.code === code && Object.keys(l.words).length);
 
 // ---- Changes the studio makes ------------------------------------------------------------------------------------
 const withLangs = (d: Design, langs: Lang[]): Design => { const { langs: _, ...rest } = d; return langs.length ? { ...rest, langs } : rest; };
 export const addLanguage = (d: Design, code: string): Design =>
   !isLanguage(code) || code === mainOf(d) || d.langs?.some((l) => l.code === code) || d.pages.some((p) => p.path === code) ? d : withLangs(d, [...(d.langs ?? []), { code, words: {} }]);
 export const removeLanguage = (d: Design, code: string): Design => withLangs(d, (d.langs ?? []).filter((l) => l.code !== code));
-export const setMain = (d: Design, code: string): Design => (isLanguage(code) ? { ...removeLanguage(d, code), lang: code } : d);
+export const setMain = (d: Design, code: string): Design => (isLanguage(code) && canBeMain(d, code) ? { ...removeLanguage(d, code), lang: code } : d);
+const put = (old: Record<string, string>, word: string, value: string) => {
+  const { [word]: _, ...words } = old;
+  return value ? { ...words, [word]: value } : words;
+};
 export const setWord = (d: Design, code: string, word: string, value: string): Design =>
-  withLangs(d, (d.langs ?? []).map((l) => {
-    if (l.code !== code) return l;
-    const { [word]: _, ...words } = l.words;
-    return { code, words: value ? { ...words, [word]: value } : words };
-  }));
+  code === mainOf(d)
+    ? { ...d, own: { ...d.own, [code]: put(wordsIn(d, code), word, value) } }
+    : withLangs(d, (d.langs ?? []).map((l) => (l.code === code ? { code, words: put(l.words, word, value) } : l)));
 
 // "" is the first page. The main language has no prefix: /about/ and /fr/about/.
 export const addressOf = (d: Design, code: string, page: string) => `/${[code === mainOf(d) ? "" : code, page].filter(Boolean).map((x) => `${x}/`).join("")}`;

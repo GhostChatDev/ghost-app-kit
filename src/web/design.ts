@@ -1,6 +1,6 @@
 import { STYLES } from "../catalog/styles.ts";
 import { videoOf } from "./outside.ts";
-import { isLanguage, missingWords, nameOf, type Lang } from "./languages.ts";
+import { isLanguage, missingWords, nameOf, toTranslate, type Lang } from "./languages.ts";
 import { PAGES } from "./pages.ts";
 
 export { PAGES };
@@ -11,7 +11,7 @@ export type Item = { title: string; price: string; text: string; picture: Art | 
 export type Tone = "plain" | "soft" | "sage" | "main" | "ink";
 export type Kind = "hero" | "words" | "prices" | "steps" | "points" | "plans" | "questions" | "gallery" | "goods" | "times" | "strip" | "contact" | "text" | "reviews" | "team" | "logos" | "video" | "map" | "newsletter" | "slides";
 export type Section = { id: string; kind: Kind; tone: Tone; layout: string; menu: string; title: string; text: string; button: string; to: string; button2: string; to2: string; picture: Art | null; items: Item[] };
-export type Design = { version: 1; id: string; template: string; name: string; description: string; email: string; foot: string; style: string; colour: string | null; sections: Section[]; pages: Extra[]; lang?: string; langs?: Lang[] };
+export type Design = { version: 1; id: string; template: string; name: string; description: string; email: string; foot: string; style: string; colour: string | null; sections: Section[]; pages: Extra[]; lang?: string; langs?: Lang[]; own?: Record<string, Record<string, string>> };
 // `sections` is the first page. Every other page has its own address (/about/) and a link at the top, at the foot, or nowhere.
 export type Extra = { path: string; name: string; description: string; place: "top" | "foot" | "none"; sections: Section[] };
 
@@ -97,7 +97,9 @@ export function revive(v: unknown): Design | null {
     const words = Object.entries(rec(l.words)).filter((e): e is [string, string] => typeof e[1] === "string").map(([k, v]) => [k, v.slice(0, MOST.long)]);
     return [{ code: l.code, words: Object.fromEntries(words) }];
   });
-  return { version: 1, id: text(o.id, 60) || "site", template: text(o.template, 20) || "cafe", name: text(o.name, 80).trim() || "My website", description: text(o.description, 300), email: text(o.email, 120), foot: text(o.foot, 300), style: STYLES.some((s) => s.id === o.style) ? String(o.style) : STYLES[0].id, colour: goodColour(o.colour), sections, pages, ...(lang ? { lang } : {}), ...(langs.length ? { langs } : {}) };
+  const wordList = (x: unknown) => Object.fromEntries(Object.entries(rec(x)).filter((e): e is [string, string] => typeof e[1] === "string").map(([k, v]) => [k, v.slice(0, MOST.long)]));
+  const own = Object.fromEntries(Object.entries(rec(o.own)).filter(([c]) => isLanguage(c)).map(([c, x]) => [c, wordList(x)]));
+  return { ...(Object.keys(own).length ? { own } : {}), version: 1, id: text(o.id, 60) || "site", template: text(o.template, 20) || "cafe", name: text(o.name, 80).trim() || "My website", description: text(o.description, 300), email: text(o.email, 120), foot: text(o.foot, 300), style: STYLES.some((s) => s.id === o.style) ? String(o.style) : STYLES[0].id, colour: goodColour(o.colour), sections, pages, ...(lang ? { lang } : {}), ...(langs.length ? { langs } : {}) };
 }
 function parts(raw: unknown[]): Section[] {
   const seen = new Set<string>();
@@ -166,7 +168,7 @@ export function missing(d: Design): Missing[] {
   if (every.some((s) => ["contact", "goods", "newsletter"].includes(s.kind)) && (!goodLink(d.email).startsWith("mailto:") || /@example\./.test(d.email))) out.push({ text: "Put your real email in Details: the form writes to it." });
   if (!d.description.trim()) out.push({ text: "Write one line about your website in Details. Search engines show it." });
   for (const page of ["", ...d.pages.map((p) => p.path)]) onePage(d, page, out);
-  for (const { code } of d.langs ?? []) {
+  for (const code of toTranslate(d)) {
     const n = missingWords(d, code).length;
     if (n) out.push({ text: `${n} ${n === 1 ? "word still needs" : "words still need"} translating into ${nameOf(code)}.` });
   }
