@@ -24,10 +24,13 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - docs/next-plan.md
 - docs/test-results.md
 - src/app.config.ts
+- src/lib/site.tsx
 - src/main.tsx
+- src/web/built.tsx
 - src/web/design.ts
 - src/web/index.tsx
 - src/web/languages.ts
+- src/web/say.ts
 - supabase/setup.sql
 - tests/admin-rerun.test.ts
 - tests/email-link.test.ts

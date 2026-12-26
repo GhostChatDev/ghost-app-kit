@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { addressOf, dirOf, mainOf, nameOf, translate, whereIn } from "./languages.ts";
+import { SayContext, useSay } from "./say.ts";
 import { Accordion, Art, ARTS, type ArtName } from "#src/components/index.ts";
 import { Picture } from "#src/components/Art.tsx";
 import { Go, usePath, type Page } from "#src/lib/site.tsx";
@@ -11,9 +13,22 @@ import { Band, Contact, FindUs, Grid, Hero, Logos, LongText, Newsletter, People,
 
 // Draws a website made in the studio (src/app/site.json). Same sections as the ready templates.
 const pic = (p: Pic | null, first = false): ReactNode => (!p ? null : p.src ? <Picture src={srcOf(p.src, import.meta.env.BASE_URL)} alt={p.alt} first={first} /> : ARTS.includes(p.art as ArtName) ? <Art name={p.art as ArtName} alt={p.alt || undefined} /> : null);
-export const pagesOf = (d: Design): Page[] => [{ path: "/", title: d.name, description: d.description }, ...d.pages.map((p) => ({ path: `/${p.path}/`, title: `${p.name} · ${d.name}`, description: p.description || d.description }))];
+const codesOf = (d: Design) => [mainOf(d), ...(d.langs ?? []).map((l) => l.code)];
+// Every page once for each language, with its own address and words.
+export const pagesOf = (d: Design): Page[] => codesOf(d).flatMap((code) => {
+  const t = translate(d, code);
+  return ["", ...t.pages.map((p) => p.path)].map((path): Page => {
+    const p = t.pages.find((x) => x.path === path);
+    return {
+      path: addressOf(d, code, path), title: p ? `${p.name} · ${t.name}` : t.name, description: p?.description || t.description,
+      ...(d.lang || d.langs ? { lang: code, dir: dirOf(code) } : {}),
+      ...(d.langs ? { others: codesOf(d).map((c) => ({ lang: c, path: addressOf(d, c, path) })) } : {}),
+    };
+  });
+});
 
 function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
+  const say = useSay();
   if ((s.kind === "reviews" || s.kind === "logos") && !s.items.length) return null; // nothing real yet: nothing shown
   const to = goodLink(s.to), to2 = goodLink(s.to2), band = { id: s.id, title: s.title || undefined, text: s.text || undefined, tone: s.tone };
   switch (s.kind) {
@@ -25,7 +40,7 @@ function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
     case "plans": return <Band {...band}><Grid>{s.items.map((o, i) => <Reveal key={i} i={i}><Plan name={o.title} price={o.price} per="" points={o.text.split("\n").filter((l) => l.trim())} to={to || (goodLink(d.email) || "#content")} best={s.items.length > 1 && i === 1} /></Reveal>)}</Grid></Band>;
     case "questions": return <Band {...band}><Accordion items={s.items.map((o) => [o.title, o.text] as const)} /></Band>;
     case "gallery": return <Band {...band} wide><ul className="wall">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 2}><div className="wall-one"><Tilt most={4}>{pic(o.picture)}</Tilt><strong>{o.title}</strong><span>{o.text}</span></div></Reveal>)}</ul></Band>;
-    case "goods": return <Band {...band} wide><ul className="goods">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 3}><Tilt most={5}>{pic(o.picture)}</Tilt><div className="good"><div><h3>{o.title}</h3><p>{o.text}</p></div><strong>{o.price}</strong></div><div className="good-pay">{goodPay(o.pay) ? <a className="btn btn-primary" href={goodPay(o.pay)} aria-label={`Buy ${o.title}`}>Buy</a> : null}{s.button && goodLink(d.email) ? <a className="btn btn-quiet" href={`${goodLink(d.email)}?subject=${encodeURIComponent(`Order: ${o.title}`)}&body=${encodeURIComponent(`I'd like to order: ${o.title} (${o.price}).\n\nHow many:\nMy address:\n`)}`} aria-label={`${s.button}: ${o.title}`}>{s.button}</a> : null}</div></Reveal>)}</ul></Band>;
+    case "goods": return <Band {...band} wide><ul className="goods">{s.items.map((o, i) => <Reveal key={i} as="li" i={i % 3}><Tilt most={5}>{pic(o.picture)}</Tilt><div className="good"><div><h3>{o.title}</h3><p>{o.text}</p></div><strong>{o.price}</strong></div><div className="good-pay">{goodPay(o.pay) ? <a className="btn btn-primary" href={goodPay(o.pay)} aria-label={`${say("Buy")} ${o.title}`}>{say("Buy")}</a> : null}{s.button && goodLink(d.email) ? <a className="btn btn-quiet" href={`${goodLink(d.email)}?subject=${encodeURIComponent(`Order: ${o.title}`)}&body=${encodeURIComponent(`I'd like to order: ${o.title} (${o.price}).\n\nHow many:\nMy address:\n`)}`} aria-label={`${s.button}: ${o.title}`}>{s.button}</a> : null}</div></Reveal>)}</ul></Band>;
     case "times": return <Band {...band}><ol className="times">{s.items.map((o, i) => <li key={i}><time>{o.price}</time><strong>{o.title}</strong><span>{o.text}</span></li>)}</ol></Band>;
     case "strip": return <div className={`strip tone-${s.tone}`}>{s.items.length ? <Marquee seconds={Math.max(12, s.items.length * 5)}>{s.items.map((o, i) => <b key={i}>{o.title}</b>)}</Marquee> : null}</div>;
     case "text": { const H = top ? "h1" : "h2"; return <section id={s.id} tabIndex={-1} className={`tone-${s.tone}`}><div className="read long"><H>{s.title}</H><LongText text={s.text} /></div></section>; }
@@ -43,19 +58,27 @@ function Part({ s, d, top }: { s: Section; d: Design; top: boolean }) {
 // `live`: show what was saved on the admin page. The studio turns it off: it shows what you are editing.
 export function Built({ design: built, live = true }: { design: Design; live?: boolean }) {
   const design = useLive("site", built, revive, live);
-  const path = usePath().slice(1, -1), d = view(design, path);
-  const at = (place: string) => d.pages.filter((p) => p.place === place).map((p) => [p.name, `/${p.path}/`] as const);
+  const { code, page: path } = whereIn(design, usePath());
+  const shown = translate(design, code), d = view(shown, path);
+  const at = (place: string) => d.pages.filter((p) => p.place === place).map((p) => [p.name, addressOf(design, code, p.path)] as const);
+  const languages = design.langs ? codesOf(design).map((c) => ({ code: c, name: nameOf(c), to: addressOf(design, c, path), current: c === code })) : undefined;
+  const marked = Boolean(design.lang || design.langs);
+  useEffect(() => {
+    if (!marked) return;
+    document.documentElement.lang = code;
+    document.documentElement.dir = dirOf(code);
+  }, [code, marked]);
   // The main button is the first page's; a place on that page is only offered there.
-  const first = design.sections.find((s) => s.kind === "hero"), own = path ? undefined : first;
+  const first = shown.sections.find((s) => s.kind === "hero"), own = path ? undefined : first;
   const hero = d.sections.find((s) => s.kind === "hero"), css = tintCss(d.colour, styleOf(d.style));
   const lead = own ?? (first && !first.to.startsWith("#") ? first : hero);
   const main = lead && lead.button && goodLink(lead.to) ? ([lead.button, goodLink(lead.to)] as const) : undefined;
   return (
-    <>
+    <SayContext.Provider value={design.langs?.find((l) => l.code === code)?.words ?? {}}>
       {css ? <style>{css}</style> : null}
-      <Site name={d.name} links={[...d.sections.filter((s) => s.menu).map((s) => [s.menu, `#${s.id}`] as const), ...at("top")]} action={main} foot={<><p>{d.foot || d.name}</p>{at("foot").length ? <nav aria-label="More">{at("foot").map(([t, to]) => <Go key={to} to={to}>{t}</Go>)}</nav> : null}</>}>
+      <Site name={d.name} home={addressOf(design, code, "")} languages={languages} links={[...d.sections.filter((s) => s.menu).map((s) => [s.menu, `#${s.id}`] as const), ...at("top")]} action={main} foot={<><p>{d.foot || d.name}</p>{at("foot").length ? <nav aria-label="More">{at("foot").map(([t, to]) => <Go key={to} to={to}>{t}</Go>)}</nav> : null}</>}>
         {d.sections.map((s, i) => <div key={s.id} data-part={s.id}><Part s={s} d={d} top={!i && s.kind === "text"} /></div>)}
       </Site>
-    </>
+    </SayContext.Provider>
   );
 }

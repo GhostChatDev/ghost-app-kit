@@ -2,7 +2,7 @@ import { createContext, useContext, type AnchorHTMLAttributes, type MouseEvent }
 
 // A website's pages. `path` is the page being shown; links go through <Go>, so the same template works on its real
 // address (/about/) and inside the kit's preview (/#/t/cafe/about/).
-export type Page = { path: string; title: string; description: string };
+export type Page = { path: string; title: string; description: string; lang?: string; dir?: string; others?: { lang: string; path: string }[] };
 export type TemplateModule = { default: () => React.JSX.Element; pages?: Page[] };
 export const has = (pages: Page[] | undefined, path: string) => !pages || pages.some((p) => p.path === path); // apps and games have no pages
 export const SiteContext = createContext<{ path: string; preview?: string }>({ path: "/" });

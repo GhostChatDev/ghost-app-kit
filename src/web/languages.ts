@@ -11,7 +11,7 @@ export const dirOf = (code: string) => (["ar", "he", "fa", "ur"].includes(code) 
 export const mainOf = (d: Design) => d.lang ?? "en";
 
 // Words the website says by itself (forms and buttons). They are translated like your own.
-const BUILT_IN = ["Skip to the content", "Language"];
+const BUILT_IN = ["Skip to the content", "Language", "Main", "More", "Owner sign in"];
 const FORM = ["Your name", "Your email", "Your message", "Sending", "Thank you, it's sent", "We'll answer at", "It didn't send. Try again, or write to", "Your email app should have opened with the message. If it didn't, write to", "Write your name, so we know who to answer.", "Write your full email, like sam@example.com.", "Write a few words about what you need."];
 const FOR: Partial<Record<Section["kind"], string[]>> = {
   contact: [...FORM, "Send", "Message"],
@@ -63,6 +63,7 @@ export function whereIn(d: Design, path: string): { code: string; page: string }
 }
 export function translate(d: Design, code: string): Design {
   const words = d.langs?.find((l) => l.code === code)?.words;
-  const w = (s: string) => words?.[s]?.trim() || (d.langs ? local(s, code) : s);
-  return walk(d, w, (to) => (words && /^\/([a-z0-9-]+\/)?$/.test(to) ? `/${code}${to}` : to));
+  if (!words) return d; // the main language stays exactly as typed
+  const w = (s: string) => words[s]?.trim() || local(s, code);
+  return walk(d, w, (to) => (/^\/([a-z0-9-]+\/)?$/.test(to) ? `/${code}${to}` : to));
 }
