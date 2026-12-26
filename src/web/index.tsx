@@ -3,7 +3,7 @@ import { Button, Field } from "#src/components/index.ts";
 import { Go, tidy, usePath } from "#src/lib/site.tsx";
 import { APP } from "#src/app.config.ts";
 import { DrawTick, Reveal } from "#src/motion/index.tsx";
-import { ONLINE } from "../online/config.ts";
+import { hasAccounts, ONLINE } from "../online/config.ts";
 import { send as sendIt } from "../online/send.ts";
 import { letter, problems, type Letter } from "./letter.ts";
 
@@ -24,7 +24,7 @@ export function Site({ name, links, action, foot, children }: { name: string; li
         {action ? <Go className="btn btn-primary" to={action[1]}>{action[0]}</Go> : null}
       </header>
       <main id="content" tabIndex={-1}>{children}</main>
-      <footer className="site-foot"><div>{foot}</div>{APP.showKit ? <p><a href="#/kit">Open the kit</a></p> : null}</footer>
+      <footer className="site-foot"><div>{foot}</div>{hasAccounts ? <p><a href="#/admin">Owner sign in</a></p> : null}{APP.showKit ? <p><a href="#/kit">Open the kit</a></p> : null}</footer>
     </div>
   );
 }
