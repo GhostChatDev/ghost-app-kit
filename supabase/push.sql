@@ -18,6 +18,8 @@ create table if not exists public.push_devices (
 delete from public.push_devices older using public.push_devices newer
 where older.endpoint = newer.endpoint and (older.changed_at, older.id) < (newer.changed_at, newer.id);
 create unique index if not exists push_devices_endpoint_key on public.push_devices (endpoint);
+-- The sign-in (auth.sessions) that saved this device. When it ends, nothing more is sent here.
+alter table public.push_devices add column if not exists session uuid;
 alter table public.push_devices enable row level security;
 revoke all on public.push_devices from anon, authenticated;
 grant select, insert, update, delete on public.push_devices to authenticated;
@@ -37,6 +39,28 @@ revoke all on function public.claim_push_device() from public, anon, authenticat
 drop trigger if exists claim_push_device on public.push_devices;
 create trigger claim_push_device before insert on public.push_devices for each row execute function public.claim_push_device();
 
+create or replace function public.push_device_session() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.session := coalesce((nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'session_id')::uuid, new.session);
+  return new;
+end $$;
+revoke all on function public.push_device_session() from public, anon, authenticated;
+drop trigger if exists push_device_session on public.push_devices;
+create trigger push_device_session before insert or update on public.push_devices for each row execute function public.push_device_session();
+-- A sign-in that was revoked is gone from auth.sessions; one with a time limit has `not_after`.
+create or replace function public.push_signed_in(session_of uuid) returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  if session_of is null or to_regclass('auth.sessions') is null then return true; end if;
+  return exists (select 1 from auth.sessions s where s.id = session_of and (s.not_after is null or s.not_after > now()));
+exception when insufficient_privilege then return true; -- may not read the sign-ins: keep sending rather than go silent
+end $$;
+revoke all on function public.push_signed_in(uuid) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.push_signed_in(uuid) to service_role;
+  end if;
+end $$;
+
 create table if not exists public.push_notices (
   id uuid primary key default gen_random_uuid(),
   person uuid not null references auth.users (id) on delete cascade,
@@ -51,7 +75,8 @@ revoke all on public.push_notices from anon, authenticated;
 create index if not exists push_notices_person on public.push_notices (person, made_at desc);
 create index if not exists push_notices_made on public.push_notices (made_at);
 
--- A notice holds someone's words only until it is sent: none is kept for more than a day.
+-- A notice holds someone's words. The push function deletes it once sent; one that did not get through everywhere
+-- stays to be tried again, and none is kept for more than a day.
 create or replace function public.clean_push_notices() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.push_notices where made_at < now() - interval '1 day';
@@ -116,11 +141,11 @@ create or replace view public.push_deliveries with (security_invoker = false) as
 select n.id as notice_id, d.id::text as id, d.platform, d.endpoint, jsonb_strip_nulls(jsonb_build_object('p256dh', d.p256dh, 'auth', d.auth)) as keys
 from public.push_devices d join public.push_notices n on n.person = d.person
 where case n.kind when 'chat' then d.chat else d.bookings end and n.made_at > now() - interval '1 day'
-  and public.push_may_reach(n.id);
+  and public.push_may_reach(n.id) and public.push_signed_in(d.session);
 revoke all on public.push_deliveries from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant select, delete on public.push_deliveries to service_role;
+    grant select, delete on public.push_deliveries, public.push_notices to service_role;
   end if;
 end $$;
 

@@ -3,7 +3,7 @@ import type { Saves } from "./sync.ts";
 import { authRedirect, homeAddress, isPhone } from "../lib/where.ts";
 import { phoneAuth } from "../lib/phone.ts";
 import { removeWithPhotos } from "./remove.ts";
-import { ONLINE } from "./config.ts";
+import { ONLINE, SESSION_KEY } from "./config.ts";
 import { checkProviderEnabled, finishOAuth, hasPendingAuth, moveSession, PENDING_KEY, startOAuth, type Provider } from "./oauth.ts";
 
 export type { Provider };
@@ -85,7 +85,7 @@ const ok = <T extends { error: Err }>(r: T): T => {
 
 export function connect(): Service {
   // Main client stays implicit so password-reset and confirm-email links work on the website even when opened from a phone app.
-  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account", flowType: "implicit" }, db: { retry: false } });
+  const db = createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: SESSION_KEY, flowType: "implicit" }, db: { retry: false } });
   // Separate PKCE-only client used solely for phone OAuth so callbacks are cryptographically bound without affecting email links.
   let pkce: ReturnType<typeof createClient> | null = null;
   const oauthDb = () => (pkce ??= createClient(ONLINE.url, ONLINE.key, { auth: { storageKey: "account-oauth", flowType: "pkce", detectSessionInUrl: false, autoRefreshToken: false }, db: { retry: false } }));
