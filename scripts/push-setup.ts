@@ -60,9 +60,12 @@ export function setup({ dir, email, run, log, fresh = false }: Options): boolean
   return true;
 }
 
+// Windows needs a shell to start npx, and the shell splits a path at its spaces unless it is quoted.
+export const forShell = (args: string[], platform: string) => (platform === "win32" ? args.map((a) => (/[\s&()^|<>]/.test(a) ? `"${a}"` : a)) : args);
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const run: Run = (args) => {
-    const done = spawnSync("npx", ["-y", "supabase@3.8.0", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: process.platform === "win32" });
+    const done = spawnSync("npx", ["-y", "supabase@3.8.0", ...forShell(args, process.platform)], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: process.platform === "win32" });
     return { ok: done.status === 0, output: `${done.stdout ?? ""}${done.stderr ?? ""}${done.error?.message ?? ""}` };
   };
   const words = process.argv.slice(2);

@@ -6,13 +6,13 @@ Written by Ghost Code from the task's records after each save.
 Each Part 1, 2 and 4 check has your real result; every failure has a failing test and a small fix; nothing is merged
 
 ## Done
-- Make password-reset email links work on websites (failing test first)
-- Part 5: each language has its own page address, and a switch
-- Part 5: right language details for search and screen readers, right-to-left
-- Part 5: studio shows missing words; times and money per language
+- Check the database files are safe to install
+- Install safer chat (Part 2) and push tables (Part 4) on App Kit
+- Check the safety rules on the real database
+- Add the one-command push sender setup (tested with a stand-in, checks passed)
 
 ## Left
-- Real-service tests of Parts 1, 2 and 4 (needs your sign-in) (in progress: its work so far is in this save, not checked yet)
+- Guide the clicks only you can do (Part 1 tries, push sender setup) (in progress: its work so far is in this save, not checked yet)
 
 ## Decisions
 - Part 4 is tested in a web browser only; real phones, Firebase and Apple wait for later
@@ -23,6 +23,7 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - ADMIN.md
 - docs/next-plan.md
 - docs/test-results.md
+- scripts/push-setup.ts
 - src/admin/Editor.tsx
 - src/app.config.ts
 - src/lib/site.tsx
@@ -42,3 +43,4 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - tests/language-words.test.ts
 - tests/languages.test.ts
 - tests/owner-link.test.ts
+- tests/push-sender.test.ts

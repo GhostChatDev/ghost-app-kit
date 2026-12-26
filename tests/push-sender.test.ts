@@ -5,7 +5,13 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { setup, type Run } from "../scripts/push-setup.ts";
+import { forShell, setup, type Run } from "../scripts/push-setup.ts";
+
+test("on Windows a file path with a space stays in one piece", () => {
+  const path = "C:\\Users\\Alex Smith\\AppData\\Local\\Temp\\push-setup-1\\secrets.env";
+  assert.deepEqual(forShell(["secrets", "set", "--env-file", path], "win32"), ["secrets", "set", "--env-file", `"${path}"`]);
+  assert.deepEqual(forShell(["--env-file", path], "darwin"), ["--env-file", path]); // no shell there: quotes would be part of the name
+});
 
 const project = (env: string) => {
   const dir = mkdtempSync(join(tmpdir(), "push-"));
