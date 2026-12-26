@@ -21,6 +21,7 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 ## Files touched
 - ADMIN.md
 - docs/next-plan.md
+- docs/test-results.md
 - src/web/index.tsx
 - supabase/setup.sql
 - tests/admin-rerun.test.ts
