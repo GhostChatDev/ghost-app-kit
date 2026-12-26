@@ -55,6 +55,18 @@ test("prices and times are written the way the language does, and right-to-left 
   assert.equal(L.dirOf("fr"), "ltr");
 });
 
+test("every page is written for every language, with its language told to search engines and screen readers", async () => {
+  const { pageHtml } = await import("../scripts/after-build.ts");
+  const shell = '<html lang="en"><head><title>x</title><meta name="description" content="x" /></head><body><div id="root"></div></body></html>';
+  const others = [{ lang: "en", path: "/about/" }, { lang: "ar", path: "/ar/about/" }];
+  const page = { path: "/ar/about/", title: "t", description: "d", lang: "ar", dir: "rtl", others };
+  const html = pageHtml(shell, page, "", "Cafe", "https://example.com/shop");
+  assert.match(html, /<html lang="ar" dir="rtl"/);
+  assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/example\.com\/shop\/about\/" \/>/);
+  assert.match(html, /hreflang="ar" href="https:\/\/example\.com\/shop\/ar\/about\/"/);
+  assert.doesNotMatch(pageHtml(shell, page, "", "Cafe"), /hreflang/);
+});
+
 test("a new page can't take a language's address", () => {
   const { design } = D.addPage(site(), "empty");
   assert.equal(D.changePage(design, design.pages[1].path, { path: "fr" }).pages[1].path, "fr-2");
