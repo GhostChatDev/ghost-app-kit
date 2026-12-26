@@ -19,6 +19,7 @@
     "online": "node --experimental-strip-types --no-warnings scripts/online.ts",
     "phone": "node --experimental-strip-types --no-warnings scripts/phone.ts",
     "pay": "node --experimental-strip-types --no-warnings scripts/pay.ts",
+    "push-setup": "node --experimental-strip-types --no-warnings scripts/push-setup.ts",
     "templates": "node --experimental-strip-types --no-warnings scripts/templates-md.ts"
   },
   "dependencies": {
