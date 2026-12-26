@@ -32,6 +32,7 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - src/web/design.ts
 - src/web/index.tsx
 - src/web/languages.ts
+- src/web/more.tsx
 - src/web/say.ts
 - supabase/setup.sql
 - tests/admin-rerun.test.ts
