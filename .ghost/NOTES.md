@@ -26,6 +26,8 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - src/app.config.ts
 - src/lib/site.tsx
 - src/main.tsx
+- src/studio/Languages.tsx
+- src/studio/Studio.tsx
 - src/web/built.tsx
 - src/web/design.ts
 - src/web/index.tsx

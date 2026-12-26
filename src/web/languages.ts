@@ -55,6 +55,19 @@ export const missingWords = (d: Design, code: string) => {
   return wordsOf(d).filter((s) => !words[s]?.trim());
 };
 
+// ---- Changes the studio makes ------------------------------------------------------------------------------------
+const withLangs = (d: Design, langs: Lang[]): Design => { const { langs: _, ...rest } = d; return langs.length ? { ...rest, langs } : rest; };
+export const addLanguage = (d: Design, code: string): Design =>
+  !isLanguage(code) || code === mainOf(d) || d.langs?.some((l) => l.code === code) || d.pages.some((p) => p.path === code) ? d : withLangs(d, [...(d.langs ?? []), { code, words: {} }]);
+export const removeLanguage = (d: Design, code: string): Design => withLangs(d, (d.langs ?? []).filter((l) => l.code !== code));
+export const setMain = (d: Design, code: string): Design => (isLanguage(code) ? { ...removeLanguage(d, code), lang: code } : d);
+export const setWord = (d: Design, code: string, word: string, value: string): Design =>
+  withLangs(d, (d.langs ?? []).map((l) => {
+    if (l.code !== code) return l;
+    const { [word]: _, ...words } = l.words;
+    return { code, words: value ? { ...words, [word]: value } : words };
+  }));
+
 // "" is the first page. The main language has no prefix: /about/ and /fr/about/.
 export const addressOf = (d: Design, code: string, page: string) => `/${[code === mainOf(d) ? "" : code, page].filter(Boolean).map((x) => `${x}/`).join("")}`;
 export function whereIn(d: Design, path: string): { code: string; page: string } {

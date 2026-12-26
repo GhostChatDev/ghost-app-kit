@@ -67,6 +67,29 @@ test("every page is written for every language, with its language told to search
   assert.doesNotMatch(pageHtml(shell, page, "", "Cafe"), /hreflang/);
 });
 
+test("the studio can add a language, keep its words and remove it", () => {
+  const d = D.revive({ version: 1, sections: [{ kind: "hero", id: "hero-1", title: "Welcome" }], pages: [{ path: "de", name: "De", sections: [] }] })!;
+  const two = L.addLanguage(d, "es");
+  assert.deepEqual(two.langs, [{ code: "es", words: {} }]);
+  assert.equal(L.addLanguage(two, "es"), two, "not twice");
+  assert.equal(L.addLanguage(d, "en"), d, "not the main one");
+  assert.equal(L.addLanguage(d, "de"), d, "a page already has that address");
+  const said = L.setWord(two, "es", "Welcome", "Bienvenido");
+  assert.equal(L.translate(said, "es").sections[0].title, "Bienvenido");
+  assert.ok(L.missingWords(L.setWord(said, "es", "Welcome", ""), "es").includes("Welcome"));
+  assert.equal("langs" in L.removeLanguage(said, "es"), false);
+  const main = L.setMain(two, "es");
+  assert.equal(main.lang, "es");
+  assert.equal("langs" in main, false);
+});
+
+test("video, map, newsletter and slider words are shown translated", async () => {
+  const { readFileSync } = await import("node:fs");
+  const more = readFileSync(new URL("../src/web/more.tsx", import.meta.url), "utf8");
+  for (const w of ["Play the video", "Opens", "Plays from", "Open the map", "Keep me posted", "Sending", "Thank you. We'll write to", "Only for our news. Write to us and we take you off the list.", "It didn't send. Try again, or write to", "Your email app should have opened. Send that message and you're on the list.", "Your email", "Back", "Next"])
+    assert.ok(more.includes(`say("${w}")`), w);
+});
+
 test("a new page can't take a language's address", () => {
   const { design } = D.addPage(site(), "empty");
   assert.equal(D.changePage(design, design.pages[1].path, { path: "fr" }).pages[1].path, "fr-2");

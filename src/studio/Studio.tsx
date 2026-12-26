@@ -10,6 +10,7 @@ import * as D from "../web/design.ts";
 import { fileName, keep, read, without } from "./drafts.ts";
 import { SectionFields } from "./Fields.tsx";
 import { Pages } from "./Pages.tsx";
+import { Languages } from "./Languages.tsx";
 import { STARTS, startFrom } from "./starts.ts";
 import type { FromView, ToView } from "./View.tsx";
 import "./studio.css";
@@ -125,12 +126,13 @@ function Editor({ first, saved, onChange, onClose, say }: { first: D.Design; sav
                 <div className="field"><label htmlFor="st-colour">Your main colour</label><div className="do"><input id="st-colour" type="color" value={(d.colour ?? styleOf(d.style).light.primary).toLowerCase()} onChange={(e) => put({ ...d, colour: D.goodColour(e.target.value) }, "colour")} />{d.colour ? <Button onClick={() => put({ ...d, colour: null })}>Use the style's colour</Button> : null}</div><small>It is made a little darker or lighter where words would be hard to read.</small></div>
               </>
             ) : (
-              <div className="st-fields">
+              <><div className="st-fields">
                 <Field label="Name" maxLength={80} value={d.name} onChange={(e) => put({ ...d, name: e.target.value }, "name")} />
                 <Field as="textarea" rows={2} label="In one line" hint="Search engines and shared links show it" maxLength={300} value={d.description} onChange={(e) => put({ ...d, description: e.target.value }, "description")} />
                 <Field label="Your email" type="email" hint="Forms and orders write to it. Visitors can see it." maxLength={120} value={d.email} onChange={(e) => put({ ...d, email: e.target.value }, "email")} error={d.email && !D.goodLink(d.email).startsWith("mailto:") ? "Write it like you@example.com." : undefined} />
                 <Field label="Bottom of the page" hint="Your address, opening hours or company name" maxLength={300} value={d.foot} onChange={(e) => put({ ...d, foot: e.target.value }, "foot")} />
               </div>
+              <Languages d={p.now} onPut={all} /></>
             )}
           </>
         )}
