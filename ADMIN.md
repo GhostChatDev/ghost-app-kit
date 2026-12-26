@@ -2,7 +2,10 @@
 
 Change words, prices, products, posts, photos and messages without editing
 code or putting it online again. The page is at your website address followed
-by `/#/admin`. It is off until Supabase is connected. If the service is down,
+by `/#/admin`. On a connected website, the **Owner sign in** link at the bottom
+of each page goes there too. To hide the link from visitors, set
+`ownerLink: false` in `src/app.config.ts` and bookmark the admin page. You change
+things on the admin page, not on the website itself. It is off until Supabase is connected. If the service is down,
 visitors see the last built version.
 
 Saved content is public: anyone can read it, so put nothing private in it.

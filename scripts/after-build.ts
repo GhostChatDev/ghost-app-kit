@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-type Page = { path: string; title: string; description: string };
+type Page = { path: string; title: string; description: string; lang?: string; dir?: string; others?: { lang: string; path: string }[] };
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // One finished page: the built index.html with this page's words and head.
@@ -16,8 +16,10 @@ export function pageHtml(shell: string, p: Page, body: string, name: string, sit
     ["og:type", "website"], ["og:site_name", name], ["og:title", p.title], ["og:description", p.description],
     ...(url ? [["og:url", url], ["og:image", new URL("share.png", `${site!.replace(/\/$/, "")}/`).href]] : []),
   ].map(([k, v]) => `<meta property="${k}" content="${esc(v)}" />`).join("\n    ") + `\n    <meta name="twitter:card" content="summary_large_image" />${url ? `\n    <link rel="canonical" href="${esc(url)}" />` : ""}`;
-  return shell
-    .replace(/<title>.*?<\/title>/, () => `<title>${esc(p.title)}</title>\n    ${head}`)
+  // Search engines need full addresses to link a page to its other languages, so only with SITE_URL.
+  const others = site ? (p.others ?? []).map((o) => `\n    <link rel="alternate" hreflang="${esc(o.lang)}" href="${esc(new URL(o.path.slice(1), `${site.replace(/\/$/, "")}/`).href)}" />`).join("") : "";
+  return (p.lang ? shell.replace(/<html lang="[^"]*"/, () => `<html lang="${esc(p.lang!)}" dir="${p.dir === "rtl" ? "rtl" : "ltr"}"`) : shell)
+    .replace(/<title>.*?<\/title>/, () => `<title>${esc(p.title)}</title>\n    ${head}${others}`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + esc(p.description))
     .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 }

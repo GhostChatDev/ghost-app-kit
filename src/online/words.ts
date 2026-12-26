@@ -41,6 +41,9 @@ const WHY: Record<string, string> = {
 };
 export const sayWhy = (code: string) => WHY[code] ?? "Something went wrong and nothing was changed. Try again in a minute.";
 
+// A link from a sign-in or password email, working or too old: a website sends it to the admin page, which explains.
+export const fromEmail = (hash: string) => /[#&](access_token|error_code)=/.test(hash);
+
 // Reads an OAuth/email error or cancellation from a callback URL (hash or query string). Empty string means no error.
 export function callbackError(href: string): string {
   let u: URL;

@@ -7,6 +7,7 @@ import { ONLINE } from "../online/config.ts";
 import { send } from "../online/send.ts";
 import { problems } from "./letter.ts";
 import { mapOf, videoOf } from "./outside.ts";
+import { useSay } from "./say.ts";
 
 // More sections for websites. Reviews and logos must be real, and used with the owner's OK.
 export const Reviews = ({ items }: { items: readonly { who: string; from?: string; text: string }[] }) => (
@@ -23,22 +24,27 @@ export const Logos = ({ items }: { items: readonly { name: string; picture?: Rea
 // other site knows your visitor is here before they press.
 export function Video({ to, title, picture }: { to: string; title: string; picture?: ReactNode }) {
   const [on, setOn] = useState(false);
+  const say = useSay();
   const v = videoOf(to);
   if (!v) return null;
   if (on) return <div className="video"><video src={v.from ? v.file : import.meta.env.BASE_URL + v.file} title={title} controls autoPlay playsInline /></div>;
-  const play = <><Play size={20} aria-hidden="true" /> Play the video</>;
-  return <div className="video">{picture}{v.open ? <a className="btn btn-primary" href={v.open} target="_blank" rel="noreferrer">{play}</a> : <Button kind="primary" onClick={() => setOn(true)}>{play}</Button>}{v.from ? <small>{v.open ? `Opens ${v.from}` : `Plays from ${v.from}`}</small> : null}</div>;
+  const play = <><Play size={20} aria-hidden="true" /> {say("Play the video")}</>;
+  return <div className="video">{picture}{v.open ? <a className="btn btn-primary" href={v.open} target="_blank" rel="noreferrer">{play}</a> : <Button kind="primary" onClick={() => setOn(true)}>{play}</Button>}{v.from ? <small>{v.open ? `${say("Opens")} ${v.from}` : `${say("Plays from")} ${v.from}`}</small> : null}</div>;
 }
 
-export const FindUs = ({ place, picture }: { place: string; picture?: ReactNode }) => (
+export const FindUs = ({ place, picture }: { place: string; picture?: ReactNode }) => {
+  const say = useSay();
+  return (
   <div className={`find${picture ? " has-pic" : ""}`}>
-    <div><address>{place.split("\n").map((l, i) => <span key={i}>{l}</span>)}</address><a className="btn btn-quiet" href={mapOf(place)} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden="true" /> Open the map</a></div>
+    <div><address>{place.split("\n").map((l, i) => <span key={i}>{l}</span>)}</address><a className="btn btn-quiet" href={mapOf(place)} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden="true" /> {say("Open the map")}</a></div>
     {picture ? <div className="find-pic">{picture}</div> : null}
   </div>
-);
+  );
+};
 
 // Asks for one thing: an email. It goes where your forms go (ONLINE.md), or opens the visitor's own email app.
-export function Newsletter({ email, button = "Keep me posted" }: { email: string; button?: string }) {
+export function Newsletter({ email, button }: { email: string; button?: string }) {
+  const say = useSay();
   const [own, setOwn] = useState(""), [trap, setTrap] = useState(""), [wrong, setWrong] = useState("");
   const [state, setState] = useState<"write" | "sending" | "sent" | "failed" | "opened">("write");
   const go = async (e: FormEvent) => {
@@ -49,18 +55,18 @@ export function Newsletter({ email, button = "Keep me posted" }: { email: string
     if (trap) return setState("failed");
     setState("sending");
     const r = await send({ name: "Newsletter", email: own, message: "Please keep me posted." }, "Newsletter", ONLINE);
-    if (r === "none") location.href = `mailto:${email}?subject=Newsletter&body=${encodeURIComponent(`Please keep me posted at ${own.trim()}.`)}`;
+    if (r === "none") location.href = `mailto:${email}?subject=Newsletter&body=${encodeURIComponent(`${say("Please keep me posted at")} ${own.trim()}.`)}`;
     setState(r === "none" ? "opened" : r);
   };
-  if (state === "sent") return <p role="status" className="news-ok"><DrawTick /> Thank you. We'll write to {own.trim()}.</p>;
+  if (state === "sent") return <p role="status" className="news-ok"><DrawTick /> {say("Thank you. We'll write to")} {own.trim()}.</p>;
   return (
     <form className="news" onSubmit={go} noValidate>
-      <Field label="Your email" type="email" autoComplete="email" maxLength={320} value={own} onChange={(e) => setOwn(e.target.value)} error={wrong || undefined} />
+      <Field label={say("Your email")} type="email" autoComplete="email" maxLength={320} value={own} onChange={(e) => setOwn(e.target.value)} error={wrong ? say(wrong) : undefined} />
       <input hidden name="website" autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
-      <Button kind="primary" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending" : button}</Button>
-      <small>Only for our news. Write to us and we take you off the list.</small>
-      {state === "failed" ? <p role="alert">It didn't send. Try again, or write to {email}.</p> : null}
-      {state === "opened" ? <p role="status">Your email app should have opened. Send that message and you're on the list.</p> : null}
+      <Button kind="primary" type="submit" disabled={state === "sending"}>{state === "sending" ? say("Sending") : button || say("Keep me posted")}</Button>
+      <small>{say("Only for our news. Write to us and we take you off the list.")}</small>
+      {state === "failed" ? <p role="alert">{say("It didn't send. Try again, or write to")} {email}.</p> : null}
+      {state === "opened" ? <p role="status">{say("Your email app should have opened. Send that message and you're on the list.")}</p> : null}
     </form>
   );
 }
@@ -68,11 +74,12 @@ export function Newsletter({ email, button = "Keep me posted" }: { email: string
 // Swipe, scroll, or use the buttons. It never moves by itself.
 export function Slides({ items, label }: { items: readonly { text: string; picture: ReactNode }[]; label: string }) {
   const row = useRef<HTMLUListElement>(null);
+  const say = useSay();
   const go = (by: number) => { const el = row.current!; el.scrollBy({ left: by * (el.firstElementChild?.clientWidth ?? el.clientWidth), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   return (
     <div className="slides">
       <ul ref={row} tabIndex={0} aria-label={label}>{items.map((s, i) => <li key={i}>{s.picture}{s.text ? <span>{s.text}</span> : null}</li>)}</ul>
-      {items.length > 1 ? <div className="do"><Button icon aria-label="Back" onClick={() => go(-1)}><ArrowLeft size={20} aria-hidden="true" /></Button><Button icon aria-label="Next" onClick={() => go(1)}><ArrowRight size={20} aria-hidden="true" /></Button></div> : null}
+      {items.length > 1 ? <div className="do"><Button icon aria-label={say("Back")} onClick={() => go(-1)}><ArrowLeft size={20} aria-hidden="true" /></Button><Button icon aria-label={say("Next")} onClick={() => go(1)}><ArrowRight size={20} aria-hidden="true" /></Button></div> : null}
     </div>
   );
 }
