@@ -55,7 +55,7 @@ export function Newsletter({ email, button }: { email: string; button?: string }
     if (trap) return setState("failed");
     setState("sending");
     const r = await send({ name: "Newsletter", email: own, message: "Please keep me posted." }, "Newsletter", ONLINE);
-    if (r === "none") location.href = `mailto:${email}?subject=Newsletter&body=${encodeURIComponent(`Please keep me posted at ${own.trim()}.`)}`;
+    if (r === "none") location.href = `mailto:${email}?subject=Newsletter&body=${encodeURIComponent(`${say("Please keep me posted at")} ${own.trim()}.`)}`;
     setState(r === "none" ? "opened" : r);
   };
   if (state === "sent") return <p role="status" className="news-ok"><DrawTick /> {say("Thank you. We'll write to")} {own.trim()}.</p>;
