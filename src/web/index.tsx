@@ -24,7 +24,7 @@ export function Site({ name, links, action, foot, children }: { name: string; li
         {action ? <Go className="btn btn-primary" to={action[1]}>{action[0]}</Go> : null}
       </header>
       <main id="content" tabIndex={-1}>{children}</main>
-      <footer className="site-foot"><div>{foot}</div>{hasAccounts ? <p><a href="#/admin">Owner sign in</a></p> : null}{APP.showKit ? <p><a href="#/kit">Open the kit</a></p> : null}</footer>
+      <footer className="site-foot"><div>{foot}</div>{hasAccounts && APP.ownerLink ? <p><a href="#/admin">Owner sign in</a></p> : null}{APP.showKit ? <p><a href="#/kit">Open the kit</a></p> : null}</footer>
     </div>
   );
 }

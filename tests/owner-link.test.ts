@@ -13,8 +13,8 @@ const start = async (): Promise<Browser | null> => {
   return null;
 };
 
-for (const connected of [true, false]) {
-  test(`the owner's link on a website, ${connected ? "connected" : "not connected"}`, { timeout: 120_000 }, async (t) => {
+for (const [connected, ownerLink] of [[true, true], [false, true], [true, false]]) {
+  test(`the owner's link on a website, ${connected ? "connected" : "not connected"}, ${ownerLink ? "link on" : "link off"}`, { timeout: 120_000 }, async (t) => {
     const browser = await start();
     if (!browser) {
       assert.ok(!process.env.CI, "the check machine needs a browser for this test");
@@ -28,7 +28,12 @@ for (const connected of [true, false]) {
     await build({
       logLevel: "error",
       build: { outDir: out, emptyOutDir: true },
-      plugins: [{ name: "shop-as-project", enforce: "pre", resolveId: (id: string) => (id.endsWith("app/index.tsx") ? shop : null) }],
+      plugins: [{
+        name: "shop-as-project",
+        enforce: "pre",
+        resolveId: (id: string) => (id.endsWith("app/index.tsx") ? shop : null),
+        transform: (code: string, id: string) => (!ownerLink && id.endsWith("src/app.config.ts") ? code.replace("ownerLink: true,", "ownerLink: false,") : null),
+      }],
     });
     const server = await preview({ logLevel: "error", build: { outDir: out }, preview: { port: 0 } });
     try {
@@ -37,8 +42,8 @@ for (const connected of [true, false]) {
       await page.goto(server.resolvedUrls!.local[0]);
       await page.locator("footer.site-foot").waitFor();
       const link = page.getByRole("link", { name: "Owner sign in" });
-      assert.equal(await link.count(), connected ? 1 : 0);
-      if (connected) {
+      assert.equal(await link.count(), connected && ownerLink ? 1 : 0);
+      if (connected && ownerLink) {
         await link.click();
         await page.getByText("Sign in first").waitFor({ timeout: 15_000 });
       }
