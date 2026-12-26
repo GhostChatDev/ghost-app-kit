@@ -1,5 +1,6 @@
 import { STYLES } from "../catalog/styles.ts";
 import { videoOf } from "./outside.ts";
+import { isLanguage, missingWords, nameOf, type Lang } from "./languages.ts";
 import { PAGES } from "./pages.ts";
 
 export { PAGES };
@@ -10,7 +11,7 @@ export type Item = { title: string; price: string; text: string; picture: Art | 
 export type Tone = "plain" | "soft" | "sage" | "main" | "ink";
 export type Kind = "hero" | "words" | "prices" | "steps" | "points" | "plans" | "questions" | "gallery" | "goods" | "times" | "strip" | "contact" | "text" | "reviews" | "team" | "logos" | "video" | "map" | "newsletter" | "slides";
 export type Section = { id: string; kind: Kind; tone: Tone; layout: string; menu: string; title: string; text: string; button: string; to: string; button2: string; to2: string; picture: Art | null; items: Item[] };
-export type Design = { version: 1; id: string; template: string; name: string; description: string; email: string; foot: string; style: string; colour: string | null; sections: Section[]; pages: Extra[] };
+export type Design = { version: 1; id: string; template: string; name: string; description: string; email: string; foot: string; style: string; colour: string | null; sections: Section[]; pages: Extra[]; lang?: string; langs?: Lang[] };
 // `sections` is the first page. Every other page has its own address (/about/) and a link at the top, at the foot, or nowhere.
 export type Extra = { path: string; name: string; description: string; place: "top" | "foot" | "none"; sections: Section[] };
 
@@ -89,7 +90,14 @@ export function revive(v: unknown): Design | null {
     paths.push(path);
     return { path, name: text(p.name, 40).trim() || "Page", description: text(p.description, 300), place: p.place === "foot" || p.place === "none" ? p.place : "top", sections: parts(p.sections as unknown[]) };
   });
-  return { version: 1, id: text(o.id, 60) || "site", template: text(o.template, 20) || "cafe", name: text(o.name, 80).trim() || "My website", description: text(o.description, 300), email: text(o.email, 120), foot: text(o.foot, 300), style: STYLES.some((s) => s.id === o.style) ? String(o.style) : STYLES[0].id, colour: goodColour(o.colour), sections, pages };
+  const lang = isLanguage(o.lang) ? o.lang : undefined, seen = [lang ?? "en", ...paths];
+  const langs = (Array.isArray(o.langs) ? o.langs : []).map(rec).flatMap((l): Lang[] => {
+    if (!isLanguage(l.code) || seen.includes(l.code)) return [];
+    seen.push(l.code);
+    const words = Object.entries(rec(l.words)).filter((e): e is [string, string] => typeof e[1] === "string").map(([k, v]) => [k, v.slice(0, MOST.long)]);
+    return [{ code: l.code, words: Object.fromEntries(words) }];
+  });
+  return { version: 1, id: text(o.id, 60) || "site", template: text(o.template, 20) || "cafe", name: text(o.name, 80).trim() || "My website", description: text(o.description, 300), email: text(o.email, 120), foot: text(o.foot, 300), style: STYLES.some((s) => s.id === o.style) ? String(o.style) : STYLES[0].id, colour: goodColour(o.colour), sections, pages, ...(lang ? { lang } : {}), ...(langs.length ? { langs } : {}) };
 }
 function parts(raw: unknown[]): Section[] {
   const seen = new Set<string>();
@@ -130,6 +138,7 @@ export function copy(d: Design, id: string): Design {
 export const slug = (v: string) => v.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36);
 const TAKEN = ["", "assets", "pictures", "404"]; // folders the finished website uses itself
 function freePath(paths: string[], wish: string) { const w = slug(wish) || "page"; let p = TAKEN.includes(w) ? `${w}-page` : w, n = 2; while (paths.includes(p)) p = `${w}-${n++}`; return p; }
+const codes = (d: Design) => d.langs?.map((l) => l.code) ?? []; // a language's address is taken
 export const pageOf = (d: Design, path: string) => d.pages.find((p) => p.path === path);
 // The design as one page sees it, and a change to one page only. "" is the first page. Every rule above works on both.
 export const view = (d: Design, path: string): Design => ({ ...d, sections: pageOf(d, path)?.sections ?? d.sections });
@@ -140,12 +149,12 @@ export function within(d: Design, path: string, f: (d: Design) => Design): Desig
 export function addPage(d: Design, ready: string): { design: Design; path: string } {
   const r = PAGES.find((p) => p.id === ready) ?? PAGES[PAGES.length - 1];
   if (d.pages.length >= MOST.pages) return { design: d, path: "" };
-  const name = r.id === "empty" ? "New page" : r.name, path = freePath(d.pages.map((p) => p.path), name);
+  const name = r.id === "empty" ? "New page" : r.name, path = freePath([...d.pages.map((p) => p.path), ...codes(d)], name);
   const sections = parts(r.sections).map((s) => (KINDS[s.kind].item && s.kind === "team" && !s.items.length ? { ...s, items: [item({ title: "[Name]", price: "[What they do]" })] } : s));
   return { design: { ...d, pages: [...d.pages, { path, name, description: "", place: r.place, sections }] }, path };
 }
 export function changePage(d: Design, path: string, c: Partial<Extra>): Design {
-  const to = c.path === undefined ? path : freePath(d.pages.filter((p) => p.path !== path).map((p) => p.path), c.path);
+  const to = c.path === undefined ? path : freePath([...d.pages.filter((p) => p.path !== path).map((p) => p.path), ...codes(d)], c.path);
   const link = (l: string) => (l === `/${path}/` ? `/${to}/` : l), all = (xs: Section[]) => (to === path ? xs : xs.map((s) => ({ ...s, to: link(s.to), to2: link(s.to2) })));
   return { ...d, sections: all(d.sections), pages: d.pages.map((p) => ({ ...p, ...(p.path === path ? { ...c, path: to } : {}), sections: all((p.path === path && c.sections) || p.sections) })) };
 }
@@ -157,6 +166,10 @@ export function missing(d: Design): Missing[] {
   if (every.some((s) => ["contact", "goods", "newsletter"].includes(s.kind)) && (!goodLink(d.email).startsWith("mailto:") || /@example\./.test(d.email))) out.push({ text: "Put your real email in Details: the form writes to it." });
   if (!d.description.trim()) out.push({ text: "Write one line about your website in Details. Search engines show it." });
   for (const page of ["", ...d.pages.map((p) => p.path)]) onePage(d, page, out);
+  for (const { code } of d.langs ?? []) {
+    const n = missingWords(d, code).length;
+    if (n) out.push({ text: `${n} ${n === 1 ? "word still needs" : "words still need"} translating into ${nameOf(code)}.` });
+  }
   return out;
 }
 function onePage(d: Design, page: string, out: Missing[]) {

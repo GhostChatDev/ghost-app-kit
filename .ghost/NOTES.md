@@ -6,11 +6,10 @@ Written by Ghost Code from the task's records after each save.
 Each Part 1, 2 and 4 check has your real result; every failure has a failing test and a small fix; nothing is merged
 
 ## Done
-- (nothing was ticked off yet when this was saved)
+- Make password-reset email links work on websites (failing test first)
 
 ## Left
-- Make password-reset email links work on websites (failing test first) (in progress: its work so far is in this save, not checked yet)
-- Part 5: each language has its own page address, and a switch
+- Part 5: each language has its own page address, and a switch (in progress: its work so far is in this save, not checked yet)
 - Part 5: right language details for search and screen readers, right-to-left
 - Part 5: studio shows missing words; days, times and money per language
 - Real-service tests of Parts 1, 2 and 4 (needs your sign-in, later)
@@ -26,8 +25,11 @@ Each Part 1, 2 and 4 check has your real result; every failure has a failing tes
 - docs/test-results.md
 - src/app.config.ts
 - src/main.tsx
+- src/web/design.ts
 - src/web/index.tsx
+- src/web/languages.ts
 - supabase/setup.sql
 - tests/admin-rerun.test.ts
 - tests/email-link.test.ts
+- tests/languages.test.ts
 - tests/owner-link.test.ts
